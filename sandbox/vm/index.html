@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VM Sandbox</title>
+<style>
+html, body { margin: 0; background: #fff; color: #000; }
+pre { margin: 24px; font: 24px monospace; white-space: pre-wrap; }
+</style>
+<pre id="console"></pre>
+<script>
+(async () => {
+    const output = document.getElementById('console');
+    try {
+        let vm;
+        const imports = { env: {
+            console_write(ptr, len) {
+                const bytes = new Uint8Array(vm.memory.buffer, ptr, len);
+                output.textContent += new TextDecoder().decode(bytes);
+            }
+        }};
+        const response = await fetch('vm.wasm', {cache: 'no-store'});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const result = await WebAssembly.instantiate(await response.arrayBuffer(), imports);
+        vm = result.instance.exports;
+        vm.vm_run();
+    } catch (error) {
+        output.textContent = String(error);
+    }
+})();
+</script>
+</html>

@@ -28,26 +28,53 @@
       const now = new Date();
       wasm.clock_sync(now.getFullYear(), now.getMonth()+1, now.getDate(),
                       now.getHours(), now.getMinutes(), now.getSeconds());
-      let audio;
+      // PCM is generated entirely in C++; WebAudio only presents it.
+      let audio, audioError = '', played = 0, lastPeak = 0;
+      function reportAudioError(error) {
+        audioError = String(error);
+        console.warn('ATUM audio:', error);
+      }
       function unlockAudio() {
         const Audio = window.AudioContext || window.webkitAudioContext;
-        if (!Audio) return;
+        if (!Audio) { audioError = 'WebAudio unavailable'; return; }
         try {
+          // Optional Audio Session API: playback rather than ambient audio.
+          if (navigator.audioSession) {
+            try { navigator.audioSession.type = 'playback'; } catch (e) { console.warn(e); }
+          }
           if (!audio) audio = new Audio();
-          if (audio.state !== 'running') audio.resume().catch(console.warn);
-        } catch (error) { console.warn(error); }
+          // Call resume directly from a trusted gesture, not a timer.
+          if (audio.state !== 'running') {
+            audio.resume().then(() => { audioError = ''; }).catch(reportAudioError);
+          }
+        } catch (error) { reportAudioError(error); }
       }
       function playPCM() {
+        if (!audio || audio.state !== 'running') return;
         const n = wasm.audio_take();
-        if (!n || !audio || audio.state !== 'running') return;
-        const pcm = new Int16Array(wasm.memory.buffer, wasm.audio_buffer(), n);
-        const buffer = audio.createBuffer(1,n,wasm.audio_rate());
-        const channel = buffer.getChannelData(0);
-        for (let i=0;i<n;++i) channel[i]=pcm[i]/32768;
-        const source = audio.createBufferSource();
-        source.buffer=buffer;
-        source.connect(audio.destination);
-        source.start();
+        if (!n) return;
+        try {
+          const pcm = new Int16Array(wasm.memory.buffer, wasm.audio_buffer(), n);
+          const buffer = audio.createBuffer(1,n,wasm.audio_rate());
+          const channel = buffer.getChannelData(0);
+          lastPeak = 0;
+          for (let i=0;i<n;++i) {
+            channel[i]=pcm[i]/32768;
+            lastPeak=Math.max(lastPeak,Math.abs(pcm[i]));
+          }
+          const source = audio.createBufferSource();
+          source.buffer=buffer;
+          source.connect(audio.destination);
+          source.onended=() => source.disconnect();
+          source.start();
+          ++played;
+        } catch (error) { reportAudioError(error); }
+      }
+      function audioStatus() {
+        return 'Audio: '+(audio ? audio.state : 'not initialized')+
+          '\nScheduled tones: '+played+'\nPCM peak: '+lastPeak+
+          '\nOutput rate: '+(audio ? audio.sampleRate : '-')+
+          (audioError ? '\nError: '+audioError : '');
       }
       const encoder=new TextEncoder(), decoder=new TextDecoder();
       function exec(line) {
@@ -61,14 +88,14 @@
         while (end<memory.length && memory[end]) ++end;
         return decoder.decode(memory.subarray(out,end));
       }
-      window.atum={exec};
+      window.atum={exec,audioStatus};
       // Native prompt for iPad/Magic Keyboard; no HTML widgets on the canvas.
       window.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || e.repeat) return;
         e.preventDefault();
         unlockAudio();
         const line=window.prompt('ATUM Command', 'CLOCK GET');
-        if (line!==null) window.alert(exec(line));
+        if (line!==null) window.alert(line.trim().toUpperCase()==='AUDIO STATUS' ? audioStatus() : exec(line));
       });
       const width = canvas.width = wasm.display_width();
       const height = canvas.height = wasm.display_height();
@@ -104,7 +131,17 @@
         touch(e, DOWN);
       });
       canvas.addEventListener('pointermove', e => touch(e, MOVE));
-      canvas.addEventListener('pointerup', e => touch(e, UP));
+      canvas.addEventListener('pointerup', e => {
+        unlockAudio();
+        touch(e, UP);
+      });
+      // For touch, activation occurs on release. These also cover older
+      // WebKit variants and ordinary click activation.
+      canvas.addEventListener('touchend', unlockAudio, {passive:true});
+      canvas.addEventListener('click', unlockAudio);
+      window.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' && !e.repeat) unlockAudio();
+      });
       canvas.addEventListener('pointercancel', e => touch(e, CANCEL));
       canvas.addEventListener('lostpointercapture', e => touch(e, CANCEL));
       canvas.addEventListener('contextmenu', e => e.preventDefault());

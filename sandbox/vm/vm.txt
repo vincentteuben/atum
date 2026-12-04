@@ -1,0 +1,31 @@
+This is a VM for a very "abstracted" computer.
+
+# Datatypes
+STRING      A null terminated UTF-8 string
+
+# Op-codes
+Opcode    Name        Arguments        Description
+0x0000    RESERVED    None             Reserved; do not use
+0x0001    PRINT       STRING           Prints the first argument
+
+# 0x001 PRINT
+  
+  Prints the first argument
+
+  Native call:
+  void print(const char* text);
+
+  Command example:
+  > PRINT "Hello World!"
+  ] Hello World
+
+  Basic example:
+  10 PRINT "Hello World!"
+
+  C++ example:
+#include <Atum.h>
+
+void setup()
+{
+    Atum::V1::Print("Hello World!");
+}

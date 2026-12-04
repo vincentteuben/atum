@@ -1,0 +1,43 @@
+# OPCODES
+
+Opcode  Name      Arguments  Returns  Description
+0x0000  RESERVED  NONE       NONE     Reserved; do not use.
+0x0001  PRINT     STRING     VOID     Prints a string and newline.
+
+
+# 0x0001 PRINT
+
+  Description:
+    Prints the first argument to the console, followed by LF.
+
+  Native call:
+    void print(const char* text);
+
+  Command example:
+    > PRINT "Hello World!"
+    ] Hello World!
+
+  BASIC example:
+    10 PRINT "Hello World!"
+
+  C++ example:
+    void setup()
+    {
+        print("Hello World!");
+    }
+
+  Expected output:
+    Hello World!
+
+  Expected output bytes:
+    48 65 6C 6C 6F 20 57 6F 72 6C 64 21 0A
+
+  Expected bytecode:
+    01 00 0C 00 48 65 6C 6C 6F 20 57 6F 72 6C 64 21
+
+
+# BYTECODE FORMAT
+
+  OPCODE  UINT16    Little-endian.
+  STRING  UINT16    Length in UTF-8 bytes, little-endian.
+          BYTE[N]   UTF-8 data, without a null terminator.

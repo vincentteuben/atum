@@ -20,9 +20,10 @@ def build(output):
     output.mkdir(parents=True, exist_ok=True)
     command = [compiler, '--target=wasm32-unknown-unknown', '-std=c++17', '-O2',
                '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-nostdlib',
-               '-Wl,--no-entry', '-Wl,--export=atum_hello', '-Wl,--export=atum_tick',
-               '-Wl,--export-memory', str(ROOT / 'src' / 'main.cpp'),
-               '-o', str(output / 'atum.wasm')]
+               '-Wl,--no-entry', '-Wl,--export=display_width', '-Wl,--export=display_height',
+               '-Wl,--export=display_framebuffer', '-Wl,--export=touch_set',
+               '-Wl,--export=os_update', '-Wl,--export-memory',
+               str(ROOT / 'src' / 'main.cpp'), '-o', str(output / 'atum.wasm')]
     subprocess.run(command, check=True)
     shutil.copyfile(ROOT / 'targets' / 'wasm' / 'index.html', output / 'index.html')
     print(f'Built {output / "atum.wasm"}', flush=True)

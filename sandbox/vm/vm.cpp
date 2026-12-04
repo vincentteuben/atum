@@ -1,44 +1,49 @@
-#include <cstdio>
-#include <cstdint>
-#include <string>
-#include <vector>
-
-using Bytes = std::vector<uint8_t>;
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
 
 constexpr uint16_t OP_PRINT = 0x0001;
+constexpr size_t MAX_PROGRAM = 1024 * 1024;
+constexpr size_t MAX_STRING = 65535;
 
-void print(const char* text) {
-    std::puts(text);
+// Fixed workspaces: no C++ standard library, allocator or exceptions.
+static uint8_t source[MAX_PROGRAM];
+static uint8_t code[MAX_PROGRAM];
+static char text[MAX_STRING + 1];
+static size_t source_size, code_size;
+
+void print(const char* value) {
+    puts(value);
 }
 
 static bool fail(const char* message) {
-    std::fprintf(stderr, "VM: %s\n", message);
+    fprintf(stderr, "VM: %s\n", message);
     return false;
 }
 
-static bool read_file(const char* path, Bytes& data) {
-    FILE* file = std::fopen(path, "rb");
+static bool read_file(const char* path, uint8_t* data, size_t& size) {
+    FILE* file = fopen(path, "rb");
     if (!file) return fail("cannot open input file");
-    uint8_t buffer[4096];
-    size_t n;
-    while ((n = std::fread(buffer, 1, sizeof buffer, file)) != 0)
-        data.insert(data.end(), buffer, buffer + n);
-    bool ok = !std::ferror(file);
-    std::fclose(file);
-    return ok || fail("cannot read input file");
+    size = fread(data, 1, MAX_PROGRAM, file);
+    bool too_large = size == MAX_PROGRAM && fgetc(file) != EOF;
+    bool error = ferror(file) != 0;
+    fclose(file);
+    if (error) return fail("cannot read input file");
+    if (too_large) return fail("program exceeds 1 MiB");
+    return true;
 }
 
-static bool write_file(const char* path, const Bytes& data) {
-    FILE* file = std::fopen(path, "wb");
+static bool write_file(const char* path) {
+    FILE* file = fopen(path, "wb");
     if (!file) return fail("cannot open output file");
-    bool ok = data.empty() || std::fwrite(data.data(), 1, data.size(), file) == data.size();
-    if (std::fclose(file) != 0) ok = false;
+    bool ok = fwrite(code, 1, code_size, file) == code_size;
+    if (fclose(file) != 0) ok = false;
     return ok || fail("cannot write output file");
 }
 
-static bool valid_utf8(const std::string& text) {
-    for (size_t i = 0; i < text.size();) {
-        uint32_t c = static_cast<uint8_t>(text[i++]);
+static bool valid_utf8(const char* data, size_t size) {
+    for (size_t i = 0; i < size;) {
+        uint32_t c = static_cast<uint8_t>(data[i++]);
         if (c == 0) return false;
         if (c < 0x80) continue;
         unsigned n;
@@ -47,9 +52,9 @@ static bool valid_utf8(const std::string& text) {
         else if (c >= 0xE0 && c <= 0xEF) { n = 2; minimum = 0x800; c &= 0x0F; }
         else if (c >= 0xF0 && c <= 0xF4) { n = 3; minimum = 0x10000; c &= 0x07; }
         else return false;
-        if (n > text.size() - i) return false;
+        if (n > size - i) return false;
         while (n--) {
-            uint8_t b = static_cast<uint8_t>(text[i++]);
+            uint8_t b = static_cast<uint8_t>(data[i++]);
             if ((b & 0xC0) != 0x80) return false;
             c = (c << 6) | (b & 0x3F);
         }
@@ -58,85 +63,90 @@ static bool valid_utf8(const std::string& text) {
     return true;
 }
 
-static void emit_u16(Bytes& code, uint16_t n) {
-    code.push_back(static_cast<uint8_t>(n));
-    code.push_back(static_cast<uint8_t>(n >> 8));
+static void emit_u16(uint16_t value) {
+    code[code_size++] = static_cast<uint8_t>(value);
+    code[code_size++] = static_cast<uint8_t>(value >> 8);
 }
 
-static uint16_t read_u16(const Bytes& code, size_t& pc) {
-    uint16_t n = static_cast<uint16_t>(code[pc] | (code[pc + 1] << 8));
+static uint16_t read_u16(size_t& pc) {
+    uint16_t value = static_cast<uint16_t>(code[pc] | (code[pc + 1] << 8));
     pc += 2;
-    return n;
+    return value;
 }
 
-// A minimal BASIC frontend: optional line labels, PRINT strings, blank lines.
-// Instructions execute in source-file order; no jumps or variables yet.
-static bool compile_line(const std::string& line, Bytes& code) {
-    size_t p = 0;
-    auto space = [&]() { while (p < line.size() && (line[p] == ' ' || line[p] == '\t' || line[p] == '\r')) ++p; };
-    space();
-    if (p == line.size()) return true;
-    while (p < line.size() && line[p] >= '0' && line[p] <= '9') ++p;
-    space();
-    for (char expected : std::string("PRINT")) {
-        if (p == line.size()) return false;
-        char c = line[p++];
+static void skip_space(size_t& p, size_t end) {
+    while (p < end && (source[p] == ' ' || source[p] == '\t' || source[p] == '\r')) ++p;
+}
+
+// Minimal BASIC frontend. Optional line labels; source-file order.
+static bool compile_line(size_t p, size_t end) {
+    skip_space(p, end);
+    if (p == end) return true;
+    while (p < end && source[p] >= '0' && source[p] <= '9') ++p;
+    skip_space(p, end);
+    const char* keyword = "PRINT";
+    for (size_t i = 0; keyword[i]; ++i) {
+        if (p == end) return false;
+        uint8_t c = source[p++];
         if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
-        if (c != expected) return false;
+        if (c != keyword[i]) return false;
     }
-    space();
-    if (p == line.size() || line[p++] != '"') return false;
-    std::string text;
+    skip_space(p, end);
+    if (p == end || source[p++] != '"') return false;
+    size_t n = 0;
     bool closed = false;
-    while (p < line.size()) {
-        char c = line[p++];
+    while (p < end) {
+        uint8_t c = source[p++];
         if (c == '"') {
-            if (p == line.size() || line[p] != '"') { closed = true; break; }
+            if (p == end || source[p] != '"') { closed = true; break; }
             ++p; // BASIC doubled quote.
         }
-        text.push_back(c);
+        if (n == MAX_STRING) return false;
+        text[n++] = static_cast<char>(c);
     }
-    space();
-    if (!closed || p != line.size() || text.size() > 65535 || !valid_utf8(text)) return false;
-    emit_u16(code, OP_PRINT);
-    emit_u16(code, static_cast<uint16_t>(text.size()));
-    code.insert(code.end(), text.begin(), text.end());
+    skip_space(p, end);
+    if (!closed || p != end || !valid_utf8(text, n)) return false;
+    if (MAX_PROGRAM - code_size < 4 + n) return false;
+    emit_u16(OP_PRINT);
+    emit_u16(static_cast<uint16_t>(n));
+    memcpy(code + code_size, text, n);
+    code_size += n;
     return true;
 }
 
-static bool compile_basic(const Bytes& source, Bytes& code) {
+static bool compile_basic() {
+    code_size = 0;
     size_t start = 0;
-    unsigned line_number = 1;
-    // Accept a UTF-8 BOM, as used by some text editors.
-    if (source.size() >= 3 && source[0] == 0xEF && source[1] == 0xBB && source[2] == 0xBF) start = 3;
-    while (start < source.size()) {
+    unsigned line = 1;
+    if (source_size >= 3 && source[0] == 0xEF && source[1] == 0xBB && source[2] == 0xBF) start = 3;
+    while (start < source_size) {
         size_t end = start;
-        while (end < source.size() && source[end] != '\n') ++end;
-        std::string line(source.begin() + start, source.begin() + end);
-        if (!compile_line(line, code)) {
-            std::fprintf(stderr, "VM: invalid BASIC instruction on line %u\n", line_number);
+        while (end < source_size && source[end] != '\n') ++end;
+        if (!compile_line(start, end)) {
+            fprintf(stderr, "VM: invalid BASIC instruction or program too large on line %u\n", line);
             return false;
         }
-        start = end < source.size() ? end + 1 : end;
-        ++line_number;
+        start = end < source_size ? end + 1 : end;
+        ++line;
     }
     return true;
 }
 
-// The runtime only knows binary opcodes; it does not parse BASIC.
-static bool execute(const Bytes& code) {
+// Runtime knows bytecode only. Strings on the wire are length-prefixed.
+static bool execute() {
     size_t pc = 0;
-    while (pc < code.size()) {
-        if (code.size() - pc < 2) return fail("truncated opcode");
-        switch (read_u16(code, pc)) {
+    while (pc < code_size) {
+        if (code_size - pc < 2) return fail("truncated opcode");
+        switch (read_u16(pc)) {
         case OP_PRINT: {
-            if (code.size() - pc < 2) return fail("truncated string length");
-            uint16_t n = read_u16(code, pc);
-            if (code.size() - pc < n) return fail("truncated string");
-            std::string text(code.begin() + pc, code.begin() + pc + n);
-            if (!valid_utf8(text)) return fail("invalid UTF-8 string");
+            if (code_size - pc < 2) return fail("truncated string length");
+            uint16_t n = read_u16(pc);
+            if (code_size - pc < n) return fail("truncated string");
+            memcpy(text, code + pc, n);
+            if (!valid_utf8(text, n)) return fail("invalid UTF-8 string");
+            text[n] = '\0';
             pc += n;
-            print(text.c_str());
+            print(text);
             break;
         }
         default:
@@ -147,13 +157,12 @@ static bool execute(const Bytes& code) {
 }
 
 int main(int argc, char* argv[]) {
-    Bytes source, code;
-    if (argc == 3 && std::string(argv[1]) == "--bytecode")
-        return read_file(argv[2], code) && execute(code) ? 0 : 1;
-    if (argc == 4 && std::string(argv[1]) == "--compile")
-        return read_file(argv[2], source) && compile_basic(source, code) && write_file(argv[3], code) ? 0 : 1;
+    if (argc == 3 && strcmp(argv[1], "--bytecode") == 0)
+        return read_file(argv[2], code, code_size) && execute() ? 0 : 1;
+    if (argc == 4 && strcmp(argv[1], "--compile") == 0)
+        return read_file(argv[2], source, source_size) && compile_basic() && write_file(argv[3]) ? 0 : 1;
     if (argc == 2 && argv[1][0] != '-')
-        return read_file(argv[1], source) && compile_basic(source, code) && execute(code) ? 0 : 1;
-    std::fprintf(stderr, "Usage: vm <file.bas> | --compile <file.bas> <file.bin> | --bytecode <file.bin>\n");
+        return read_file(argv[1], source, source_size) && compile_basic() && execute() ? 0 : 1;
+    fprintf(stderr, "Usage: vm <file.bas> | --compile <file.bas> <file.bin> | --bytecode <file.bin>\n");
     return 2;
 }

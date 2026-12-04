@@ -4,9 +4,6 @@
 #include <stdint.h>
 #include <string.h>
 
-constexpr uint16_t OP_PRINT = 0x0001;
-constexpr uint16_t OP_TIME_GET = 0x0002;
-constexpr uint16_t OP_TIME_SET = 0x0003;
 constexpr size_t MAX_PROGRAM = 1024 * 1024;
 constexpr size_t MAX_STRING = 65535;
 

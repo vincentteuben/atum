@@ -2,6 +2,17 @@
 #define VM_H
 
 #include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+constexpr uint16_t OP_PRINT = 0x0001;
+constexpr uint16_t OP_TIME_GET = 0x0002;
+constexpr uint16_t OP_TIME_SET = 0x0003;
+#else
+#define OP_PRINT    ((uint16_t)0x0001)
+#define OP_TIME_GET ((uint16_t)0x0002)
+#define OP_TIME_SET ((uint16_t)0x0003)
+#endif
 
 #ifdef __cplusplus
 extern "C" {

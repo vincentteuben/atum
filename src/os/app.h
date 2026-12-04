@@ -1,6 +1,9 @@
 #pragma once
 #include "gfx/gfx.h"
 #include "hal/touch.h"
+#include "hal/clock.h"
+#include "hal/speaker.h"
+#include "services/command.h"
 
 struct Event {
     unsigned id;

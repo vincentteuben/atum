@@ -12,10 +12,25 @@ extern "C" {
 int os_boot()
 {
     if (booted) return 1;
-    const BiosConfig config{WIDTH, HEIGHT, framebuffer, WIDTH * HEIGHT, true};
-    booted = bios_init(config) && os_start("hello_touch");
+    const BiosConfig config{WIDTH, HEIGHT, framebuffer, WIDTH * HEIGHT, true, true, true};
+    booted = bios_init(config) && os_start("clock_demo");
     return booted ? 1 : 0;
 }
+
+int clock_sync(int y,int m,int d,int h,int min,int s)
+{
+    return booted && clock_device.set(DateTime{y,m,d,h,min,s});
+}
+void host_tick(unsigned elapsed_ms)
+{
+    if (booted && clock_device.tick(elapsed_ms)) speaker.beep();
+}
+unsigned audio_take() { return speaker.take(); }
+unsigned audio_rate() { return speaker.sample_rate(); }
+const short* audio_buffer() { return speaker.buffer(); }
+unsigned command_buffer_capacity() { return command.capacity(); }
+char* command_buffer() { return command.buffer(); }
+const char* command_exec(unsigned length) { return command.execute_buffer(length); }
 
 int display_width() { return display.width(); }
 int display_height() { return display.height(); }

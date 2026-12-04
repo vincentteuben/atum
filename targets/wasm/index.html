@@ -25,6 +25,51 @@
       const wasm = instance.exports;
       wasm.__wasm_call_ctors();
       if (!wasm.os_boot()) throw new Error('ATUM boot failed');
+      const now = new Date();
+      wasm.clock_sync(now.getFullYear(), now.getMonth()+1, now.getDate(),
+                      now.getHours(), now.getMinutes(), now.getSeconds());
+      let audio;
+      function unlockAudio() {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        try {
+          if (!audio) audio = new Audio();
+          if (audio.state !== 'running') audio.resume().catch(console.warn);
+        } catch (error) { console.warn(error); }
+      }
+      function playPCM() {
+        const n = wasm.audio_take();
+        if (!n || !audio || audio.state !== 'running') return;
+        const pcm = new Int16Array(wasm.memory.buffer, wasm.audio_buffer(), n);
+        const buffer = audio.createBuffer(1,n,wasm.audio_rate());
+        const channel = buffer.getChannelData(0);
+        for (let i=0;i<n;++i) channel[i]=pcm[i]/32768;
+        const source = audio.createBufferSource();
+        source.buffer=buffer;
+        source.connect(audio.destination);
+        source.start();
+      }
+      const encoder=new TextEncoder(), decoder=new TextDecoder();
+      function exec(line) {
+        const bytes=encoder.encode(line);
+        const capacity=wasm.command_buffer_capacity();
+        if (bytes.length>=capacity) return 'ERR TOO_LONG';
+        new Uint8Array(wasm.memory.buffer,wasm.command_buffer(),capacity).set(bytes);
+        const out=wasm.command_exec(bytes.length);
+        const memory=new Uint8Array(wasm.memory.buffer);
+        let end=out;
+        while (end<memory.length && memory[end]) ++end;
+        return decoder.decode(memory.subarray(out,end));
+      }
+      window.atum={exec};
+      // Native prompt for iPad/Magic Keyboard; no HTML widgets on the canvas.
+      window.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.repeat) return;
+        e.preventDefault();
+        unlockAudio();
+        const line=window.prompt('ATUM Command', 'CLOCK GET');
+        if (line!==null) window.alert(exec(line));
+      });
       const width = canvas.width = wasm.display_width();
       const height = canvas.height = wasm.display_height();
       const ctx = canvas.getContext('2d', { alpha: false });
@@ -55,6 +100,7 @@
       canvas.addEventListener('pointerdown', e => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         canvas.setPointerCapture(e.pointerId);
+        unlockAudio();
         touch(e, DOWN);
       });
       canvas.addEventListener('pointermove', e => touch(e, MOVE));
@@ -63,8 +109,14 @@
       canvas.addEventListener('lostpointercapture', e => touch(e, CANCEL));
       canvas.addEventListener('contextmenu', e => e.preventDefault());
 
+      let last = Math.floor(performance.now());
       function frame() {
+        const current=Math.floor(performance.now());
+        const elapsed=Math.max(0,current-last);
+        last=current;
+        wasm.host_tick(elapsed);
         if (wasm.os_update()) present();
+        playPCM();
         requestAnimationFrame(frame);
       }
       frame();

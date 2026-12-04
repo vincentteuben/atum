@@ -26,6 +26,8 @@ def build(output):
                '-Wl,--export=display_width', '-Wl,--export=display_height',
                '-Wl,--export=display_framebuffer', '-Wl,--export=touch_set',
                '-Wl,--export=os_update', '-Wl,--export-memory',
+               *['-Wl,--export=' + name for name in ('clock_sync','host_tick','audio_take','audio_rate',
+                  'audio_buffer','command_buffer_capacity','command_buffer','command_exec')],
                *[str(source) for source in sources], '-o', str(output / 'atum.wasm')]
     subprocess.run(command, check=True)
     shutil.copyfile(ROOT / 'targets' / 'wasm' / 'index.html', output / 'index.html')

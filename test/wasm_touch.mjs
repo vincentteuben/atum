@@ -8,6 +8,14 @@ const { exports: w } = await WebAssembly.instantiate(module, {});
 w.__wasm_call_ctors();
 assert.equal(w.os_boot(), 1);
 assert.equal(w.os_boot(), 1);
+function exec(line) {
+    const bytes=new TextEncoder().encode(line);
+    new Uint8Array(w.memory.buffer,w.command_buffer(),w.command_buffer_capacity()).set(bytes);
+    const ptr=w.command_exec(bytes.length);
+    const memory=new Uint8Array(w.memory.buffer);
+    return new TextDecoder().decode(memory.subarray(ptr,memory.indexOf(0,ptr)));
+}
+assert.equal(exec('APP START hello_touch'),'OK');
 const width = w.display_width(), height = w.display_height();
 assert.equal(width, 1280);
 assert.equal(height, 720);

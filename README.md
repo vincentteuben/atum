@@ -6,7 +6,7 @@ ATUM is a portable virtual computer platform for developing games, graphical app
 
 ATUM brings together the technology and experience of five earlier projects: PocketOS (kernel, GUI, animation and runtime), KEHMRA (2D vector graphics and fonts), FENIX (software 3D rendering), RAITH (WebAssembly and games), and PTAH (GUI architecture).
 
-> **Status:** Minimal bare-WASM display and touch POC, validated on iPad (original monolithic version) and now split into BIOS, HAL, graphics, OS and an application SDK. The service port, full GUI and native backends remain planned.
+> **Status:** ATUM v0.0.4: clock, RGB565 display, single-contact touch, short PCM audio and local Command interface POC. Native backends, KEHMRA integration, remote transport and simulator GUI remain planned.
 
 ## Architecture
 
@@ -73,15 +73,15 @@ The desktop and browser simulators provide a configurable virtual motherboard. T
 
 The simulator supplies the same BIOS configuration contract as physical hardware. Desktop file selection uses SDL3's native file dialogs; the browser uses a file picker and drag and drop. Initially, applications are statically registered; loading portable application binaries is a later VM milestone.
 
-### Service port
+### Command (formerly service port)
 
-Every ATUM instance exposes a transport-independent RX/TX command stream at the OS level, separate from application output. The same protocol can be used through a local console, USB serial or a remote connection (including browser WebSockets). Remote access must be authenticated and encrypted.
+The current kernel exposes a synchronous, transport-independent command.exec(line) API. The browser bridge exposes window.atum.exec(line). Press ESC on a hardware keyboard to open a native command prompt. The planned RX/TX console, USB and authenticated/encrypted remote transports will use the same API. BASIC is planned, not implemented.
 
 ```text
 > PING
 PONG
 > VERSION
-OK 0.1.0
+ATUM 0.0.4
 ```
 
 The service port is independent of the foreground application and is used for diagnostics, automated black-box testing and remote control. Recovery from a hung application requires additional scheduling or watchdog support.
@@ -162,6 +162,30 @@ APP_REGISTER("hello_touch", HelloTouch);
 
 The square is a registered C++ application. It redraws only when the touch position changes, including a complete press/release between two OS ticks. The current touch HAL tracks one contact; the future multitouch API will extend this contract.
 
+## Current demo: Clock
+
+The default registered app is `clock_demo`. It fills the 1280 x 720 RGB565 display with a large black seven-segment HH:MM:SS clock on white. Tap or drag to leave a red dot at the last contact position. The clock initializes from the host's local calendar time, then advances from elapsed monotonic host milliseconds; manual clock settings remain independent of host time. It does not yet implement time zones, DST or persistent RTC storage.
+
+Each elapsed second triggers a short G4 (~392 Hz) tone. C++ generates signed PCM16 mono samples at 44.1 kHz; JavaScript only presents the buffer via WebAudio. Tap the canvas once to enable audio (browser autoplay policy). Missed tones while suspended are not replayed as a burst.
+
+The display is the only HTML element. Press ESC with a keyboard for a native command prompt, or use `window.atum.exec("CLOCK GET")` from JavaScript. No simulator configuration screen yet.
+
+```text
+PING
+VERSION
+HELP
+CLOCK GET
+CLOCK SET 2027-01-02 01:02:03
+DATE GET
+DATE SET 2027-01-02
+TIME GET
+TIME SET 23:59:59
+APP START hello_touch
+APP START clock_demo
+```
+
+Dates use YYYY-MM-DD and time HH:MM:SS. Invalid calendar dates and out-of-range times return errors rather than silently clamping. The temporary clock, speaker and command modules live in `src/hal/clock.*`, `src/hal/speaker.*` and `src/services/command.*`. BIOS enables display, touch, clock and audio. The speaker mailbox is intentionally not a general PCM streaming driver yet.
+
 ## Build and run
 
 ### iPad / a-Shell
@@ -189,9 +213,9 @@ pio run -t run
 
 The default `wasm` environment builds the same artifacts and the run target serves them on a free loopback port and opens the default browser. Alternatively, use `sh build.sh` and open the URL manually. The PlatformIO integration is not yet end-to-end verified.
 
-### Current POC: display + touch
+### Previous POC: display + touch
 
-The screen contains only a canvas, backed by a 1280 × 720 RGB565 framebuffer (1,843,200 bytes) in WASM memory. A black 64 × 64 square starts in the center of the white display. Touch or click anywhere on the canvas to move it, drag to move it continuously, and release to leave it at its last position. The first active contact owns the drag; additional contacts are ignored for now. Rectangles are clipped at display edges.
+Select the original demo with `APP START hello_touch`. The screen contains only a canvas, backed by a 1280 × 720 RGB565 framebuffer (1,843,200 bytes) in WASM memory. A black 64 × 64 square starts in the center of the white display. Touch or click anywhere on the canvas to move it, drag to move it continuously, and release to leave it at its last position. The first active contact owns the drag; additional contacts are ignored for now. Rectangles are clipped at display edges.
 
 ```text
 Browser pointer events
@@ -257,13 +281,14 @@ With Node.js installed on a development machine:
 ```sh
 python3 tools/wasm.py build
 node test/wasm_touch.mjs
+node test/wasm_clock.mjs
 ```
 
 The test checks zero imports, boot and static registration, exact RGB565 pixel counts, drag, release, contact ownership, cancellation, edge clipping, fast taps and dirty-frame behavior. The refactored binary was tested with Clang and Node.js; the new browser startup path still needs an iPad acceptance test.
 
 ### Next milestones
 
-1. Add the always-available RX/TX service port with PING/PONG and VERSION.
+1. Extend Command with a transport-independent RX/TX stream, remote authentication and BASIC.
 2. Expand BIOS configuration and move platform-specific entry points into their target directories.
 3. Implement the configurable simulator screen (ESC, settings, application selection, RUN) and actual multitouch.
 4. Add SDL3 desktop and ESP32 backends; validate the same reference applications across targets.

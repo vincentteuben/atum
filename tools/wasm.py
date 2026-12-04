@@ -21,6 +21,7 @@ def build(output):
     sources = sorted((ROOT / 'src').rglob('*.cpp'))
     command = [compiler, '--target=wasm32-unknown-unknown', '-std=c++17', '-O2',
                '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-nostdlib',
+               '-I' + str(ROOT / 'tools' / 'wasm-libc'),
                '-I' + str(ROOT / 'src'), '-I' + str(ROOT / 'src' / 'os'),
                '-Wl,--no-entry', '-Wl,--export=__wasm_call_ctors', '-Wl,--export=os_boot',
                '-Wl,--export=display_width', '-Wl,--export=display_height',

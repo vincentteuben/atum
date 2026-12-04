@@ -26,6 +26,7 @@ bool Clock::tick(unsigned elapsed_ms)
     remainder_ += elapsed_ms % 1000;
     if (remainder_ >= 1000) { remainder_ -= 1000; ++seconds; }
     if (!seconds) return false;
+    ticks_ += seconds;
     unsigned s = unsigned(now_.hour*3600 + now_.minute*60 + now_.second) + seconds;
     unsigned extra_days = s / 86400;
     s %= 86400;

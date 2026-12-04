@@ -13,8 +13,9 @@ function exec(line) {
     return new TextDecoder().decode(memory.subarray(ptr,memory.indexOf(0,ptr)));
 }
 
+assert.equal(exec('APP START clock_demo'),'OK');
 assert.equal(exec('PING'),'PONG');
-assert.equal(exec('VERSION'),'ATUM 0.0.4');
+assert.equal(exec('VERSION'),'ATUM 0.0.5');
 assert.equal(w.clock_sync(2028,2,28,23,59,59),1);
 assert.equal(exec('CLOCK GET'),'2028-02-28 23:59:59');
 assert.equal(w.os_update(),1);
@@ -22,6 +23,7 @@ w.host_tick(999);
 assert.equal(w.audio_take(),0);
 w.host_tick(1);
 assert.equal(exec('CLOCK GET'),'2028-02-29 00:00:00');
+assert.equal(w.os_update(),1);
 assert.equal(w.audio_take(),4410);
 assert.equal(w.audio_rate(),44100);
 const pcm=new Int16Array(w.memory.buffer,w.audio_buffer(),4410);

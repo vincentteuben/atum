@@ -13,7 +13,7 @@ int os_boot()
 {
     if (booted) return 1;
     const BiosConfig config{WIDTH, HEIGHT, framebuffer, WIDTH * HEIGHT, true, true, true};
-    booted = bios_init(config) && os_start("clock_demo");
+    booted = bios_init(config) && os_start("snake");
     return booted ? 1 : 0;
 }
 
@@ -23,7 +23,7 @@ int clock_sync(int y,int m,int d,int h,int min,int s)
 }
 void host_tick(unsigned elapsed_ms)
 {
-    if (booted && clock_device.tick(elapsed_ms)) speaker.beep();
+    if (booted) { timer.advance(elapsed_ms); clock_device.tick(elapsed_ms); }
 }
 unsigned audio_take() { return speaker.take(); }
 unsigned audio_rate() { return speaker.sample_rate(); }

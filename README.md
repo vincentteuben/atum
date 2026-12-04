@@ -6,7 +6,7 @@ ATUM is a portable virtual computer platform for developing games, graphical app
 
 ATUM brings together the technology and experience of five earlier projects: PocketOS (kernel, GUI, animation and runtime), KEHMRA (2D vector graphics and fonts), FENIX (software 3D rendering), RAITH (WebAssembly and games), and PTAH (GUI architecture).
 
-> **Status:** ATUM v0.0.4: clock, RGB565 display, single-contact touch, short PCM audio and local Command interface POC. Native backends, KEHMRA integration, remote transport and simulator GUI remain planned.
+> **Status:** ATUM v0.0.5: Snake is the default registered application. KEHMRA is vendored; the freestanding WASM integration includes a bounded scratch allocator. The previous clock and touch demos remain available. Native targets and simulator configuration GUI remain planned.
 
 ## Architecture
 
@@ -81,7 +81,7 @@ The current kernel exposes a synchronous, transport-independent command.exec(lin
 > PING
 PONG
 > VERSION
-ATUM 0.0.4
+ATUM 0.0.5
 ```
 
 The service port is independent of the foreground application and is used for diagnostics, automated black-box testing and remote control. Recovery from a hung application requires additional scheduling or watchdog support.
@@ -162,9 +162,17 @@ APP_REGISTER("hello_touch", HelloTouch);
 
 The square is a registered C++ application. It redraws only when the touch position changes, including a complete press/release between two OS ticks. The current touch HAL tracks one contact; the future multitouch API will extend this contract.
 
-## Current demo: Clock
+## Current demo: Snake
 
-The default registered app is `clock_demo`. It fills the 1280 x 720 RGB565 display with a large black seven-segment HH:MM:SS clock on white. Tap or drag to leave a red dot at the last contact position. The clock initializes from the host's local calendar time, then advances from elapsed monotonic host milliseconds; manual clock settings remain independent of host time. It does not yet implement time zones, DST or persistent RTC storage.
+`src/apps/snake.cpp` is the default app. Tap to start; swipe in a direction or tap relative to the head to steer. Wall or self collision stops the snake; tap again to reset, then tap or swipe to start. No score, labels or menus. Eating red fruit grows the snake and plays a short 196 Hz PCM tone. The clock continues ticking silently when Snake is active.
+
+All game geometry is authored as KEHMRA v1.0 bytecode through `vector_gfx` (`src/gfx/kehmra_canvas.*`); the upstream engine snapshot, including the built-in font, is in `src/gfx/kehmra/` (commit 29903e60362e67287ca9d763c09ee948f3a80a41). The adapter composites ARGB8888 into the existing RGB565 framebuffer. No changes to the JavaScript display/touch/audio bridge. The WASM-only compatibility layer in `tools/wasm-libc/` and `kehmra_runtime.cpp` supplies the renderer's required memory, sorting and geometry math functions. Its 512 KiB frame scratch arena is reset before each synchronous VM execution; it is not a general OS heap or full libc. The math implementation is scoped to the renderer's finite geometry use. The standalone build is still bare Clang, no WASI/Emscripten.
+
+The game uses `timer.now()` for monotonic timing, independent of CLOCK SET, and `speaker.tone(hz)` for PCM. Use ESC / `APP START clock_demo` or `APP START hello_touch` to switch demos; `APP START snake` restarts Snake.
+
+## Clock demo
+
+Select `clock_demo` using `APP START clock_demo`. It fills the 1280 x 720 RGB565 display with a large black seven-segment HH:MM:SS clock on white. Tap or drag to leave a red dot at the last contact position. The clock initializes from the host's local calendar time, then advances from elapsed monotonic host milliseconds; manual clock settings remain independent of host time. It does not yet implement time zones, DST or persistent RTC storage.
 
 Each elapsed second triggers a short G4 (~392 Hz) tone. C++ generates signed PCM16 mono samples at 44.1 kHz; JavaScript only presents the buffer via WebAudio. Tap the canvas once to enable audio (browser autoplay policy). Missed tones while suspended are not replayed as a burst.
 
@@ -245,7 +253,7 @@ The temporary browser-facing ABI is:
 | `touch_set(id, x, y, state)` | Input event: UP=0, DOWN=1, MOVE=2, CANCEL=3 |
 | `os_update()` | Update the demo; returns 1 when a new frame is ready |
 
-The prototype intentionally uses its own minimal graphics and touch routines, without importing PocketOS or KEHMRA yet. The OS owns one foreground application and invokes its six optional lifecycle callbacks. The current event type carries touch events only; event dispatch is synchronous on the host thread. Application instances have static lifetime and use no dynamic allocation. The browser explicitly calls the WASM constructors exactly once before boot.
+The original touch and clock demos use the minimal graphics routines. Snake uses the vendored KEHMRA graphics VM. PocketOS is not integrated yet. The OS owns one foreground application and invokes its six optional lifecycle callbacks. The current event type carries touch events only; event dispatch is synchronous on the host thread. Application instances have static lifetime and use no dynamic allocation. The browser explicitly calls the WASM constructors exactly once before boot.
 
 ### Source layout
 
@@ -282,6 +290,7 @@ With Node.js installed on a development machine:
 python3 tools/wasm.py build
 node test/wasm_touch.mjs
 node test/wasm_clock.mjs
+node test/wasm_snake.mjs
 ```
 
 The test checks zero imports, boot and static registration, exact RGB565 pixel counts, drag, release, contact ownership, cancellation, edge clipping, fast taps and dirty-frame behavior. The refactored binary was tested with Clang and Node.js; the new browser startup path still needs an iPad acceptance test.
@@ -292,7 +301,7 @@ The test checks zero imports, boot and static registration, exact RGB565 pixel c
 2. Expand BIOS configuration and move platform-specific entry points into their target directories.
 3. Implement the configurable simulator screen (ESC, settings, application selection, RUN) and actual multitouch.
 4. Add SDL3 desktop and ESP32 backends; validate the same reference applications across targets.
-5. Integrate KEHMRA, the PocketOS GUI and animation engine, FENIX and PCM audio incrementally. Add storage, clock and other services as needed.
+5. Extend KEHMRA integration, then integrate the PocketOS GUI and animation engine, FENIX and PCM audio incrementally. Add storage, clock and other services as needed.
 6. Implement the console and graphical Hello World SDK examples and design the versioned portable application format and OS VM once the native SDK contract is proven.
 
 The native PlatformIO environments, full BIOS driver ABI and remaining SDK interfaces are not yet implemented. The immediate goal is a small, tested vertical slice, not a full OS.

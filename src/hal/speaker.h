@@ -8,6 +8,7 @@ class Speaker {
 public:
     void configure(bool enabled);
     void beep();
+    void tone(unsigned hz);
     unsigned take();
     const short* buffer() const { return pcm_; }
     static constexpr unsigned sample_rate() { return 44100; }

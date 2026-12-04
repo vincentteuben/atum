@@ -2,7 +2,7 @@
 
 class ClockDemo : public Application
 {
-    unsigned revision = 0;
+    unsigned revision = 0, ticks = 0;
     bool dirty = true, dot = false;
     int x = 0, y = 0;
 
@@ -25,9 +25,10 @@ class ClockDemo : public Application
         if (dot) gfx.fill_circle(x,y,12,0xf800);
     }
 public:
-    void setup() override { dot=false; dirty=true; revision=clock_device.revision(); }
+    void setup() override { dot=false; dirty=true; revision=clock_device.revision(); ticks=clock_device.ticks(); }
     void loop() override
     {
+        if (ticks!=clock_device.ticks()) { ticks=clock_device.ticks(); speaker.beep(); }
         if (revision!=clock_device.revision()) {
             revision=clock_device.revision();
             dirty=true;

@@ -53,7 +53,7 @@ const char* Command::exec(const char* line)
     const char* p=line;
     if (word(p,"PING") && !*skip(p)) return "PONG";
     p=line;
-    if (word(p,"VERSION") && !*skip(p)) return "ATUM 0.0.4";
+    if (word(p,"VERSION") && !*skip(p)) return "ATUM 0.0.5";
     p=line;
     if (word(p,"HELP") && !*skip(p)) return "PING VERSION CLOCK GET/SET DATE GET/SET TIME GET/SET APP START";
     p=line;

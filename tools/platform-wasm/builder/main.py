@@ -26,6 +26,7 @@ def run_action(target, source, env):
 
 sources = sorted(p for p in (root / "src").rglob("*")
                  if p.is_file() and p.suffix in (".cpp", ".h", ".hpp"))
+sources += sorted((root / 'tools' / 'wasm-libc').glob('*.h'))
 artifacts = env.Command(
     [str(output / "atum.wasm"), str(output / "index.html")],
     [str(p) for p in sources] + [str(root / "targets" / "wasm" / "index.html"), str(script)],

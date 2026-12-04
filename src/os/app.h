@@ -3,6 +3,8 @@
 #include "hal/touch.h"
 #include "hal/clock.h"
 #include "hal/speaker.h"
+#include "hal/timer.h"
+#include "gfx/kehmra_canvas.h"
 #include "services/command.h"
 
 struct Event {

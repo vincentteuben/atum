@@ -6,7 +6,7 @@ ATUM is a portable virtual computer platform for developing games, graphical app
 
 ATUM brings together the technology and experience of five earlier projects: PocketOS (kernel, GUI, animation and runtime), KEHMRA (2D vector graphics and fonts), FENIX (software 3D rendering), RAITH (WebAssembly and games), and PTAH (GUI architecture).
 
-> **Status:** Minimal bare-WASM display and touch POC implemented. The OS, SDK, service port and native backends below remain planned.
+> **Status:** Minimal bare-WASM display and touch POC, validated on iPad (original monolithic version) and now split into BIOS, HAL, graphics, OS and an application SDK. The service port, full GUI and native backends remain planned.
 
 ## Architecture
 
@@ -86,11 +86,11 @@ OK 0.1.0
 
 The service port is independent of the foreground application and is used for diagnostics, automated black-box testing and remote control. Recovery from a hung application requires additional scheduling or watchdog support.
 
-## Hello World (planned SDK)
+## Hello World (application SDK)
 
 Applications include only `app.h`, derive from `Application` and register themselves using `APP_REGISTER`. The OS owns the update cycle. Optional lifecycle callbacks are `setup()`, `loop()`, `cleanup()`, `pause()`, `resume()` and `event(const Event&)`.
 
-### Console application
+### Console application (planned)
 
 ```cpp
 #include "app.h"
@@ -107,7 +107,7 @@ public:
 APP_REGISTER("hello", HelloWorld);
 ```
 
-### Graphical application
+### Graphical application (planned)
 
 ```cpp
 #include "app.h"
@@ -127,28 +127,40 @@ APP_REGISTER("hello_gfx", HelloGraphics);
 
 The graphical example uses the default handwritten font at normal size and centers black text on a white display. Font metrics and framebuffer presentation are handled by the framework.
 
-### Touch application
+### Touch application (implemented)
 
 ```cpp
 #include "app.h"
 
 class HelloTouch : public Application
 {
-public:
-    void loop() override
+    unsigned revision = 0;
+
+    void draw(int x, int y)
     {
         gfx.clear(WHITE);
+        gfx.fill_rect(x - 32, y - 32, 64, 64, BLACK);
+    }
 
-        for (auto point : touch.points())
-            gfx.fill_rect(point.x - 10, point.y - 10,
-                          20, 20, BLACK);
+public:
+    void setup() override
+    {
+        revision = touch.revision();
+        draw(display.width() / 2, display.height() / 2);
+    }
+
+    void loop() override
+    {
+        if (revision == touch.revision()) return;
+        revision = touch.revision();
+        draw(touch.x(), touch.y());
     }
 };
 
 APP_REGISTER("hello_touch", HelloTouch);
 ```
 
-This is the intended SDK-level multitouch test. The current POC implements a single persistent draggable square directly in `src/main.cpp`, before introducing the SDK.
+The square is a registered C++ application. It redraws only when the touch position changes, including a complete press/release between two OS ticks. The current touch HAL tracks one contact; the future multitouch API will extend this contract.
 
 ## Build and run
 
@@ -186,9 +198,9 @@ Browser pointer events
         |
 touch_set(id, x, y, state)
         |
-C++ touch state + square position
+Touch HAL -> OS event / loop
         |
-os_update() -> gfx_clear() / gfx_fill_rect()
+HelloTouch -> gfx.clear() / gfx.fill_rect()
         |
 RGB565 framebuffer in WASM memory
         |
@@ -203,34 +215,59 @@ The temporary browser-facing ABI is:
 
 | Export | Purpose |
 | --- | --- |
+| `__wasm_call_ctors()`, `os_boot()` | Initialize static app registration, then boot BIOS and start the registered app |
 | `display_width()`, `display_height()` | Display dimensions |
 | `display_framebuffer()` | Address of the RGB565 pixel buffer in WASM linear memory |
 | `touch_set(id, x, y, state)` | Input event: UP=0, DOWN=1, MOVE=2, CANCEL=3 |
 | `os_update()` | Update the demo; returns 1 when a new frame is ready |
 
-The prototype intentionally uses its own minimal graphics and touch routines, without importing PocketOS or KEHMRA yet.
+The prototype intentionally uses its own minimal graphics and touch routines, without importing PocketOS or KEHMRA yet. The OS owns one foreground application and invokes its six optional lifecycle callbacks. The current event type carries touch events only; event dispatch is synchronous on the host thread. Application instances have static lifetime and use no dynamic allocation. The browser explicitly calls the WASM constructors exactly once before boot.
 
 ### Source layout
 
 ```text
-platformio.ini
-build.sh
-src/main.cpp
+src/
+├── main.cpp              # WASM entry point, BIOS configuration
+├── bios/
+│   └── bios.h            # Hardware configuration and boot binding
+├── hal/
+│   ├── display.h/.cpp    # RGB565 framebuffer and dirty tracking
+│   └── touch.h/.cpp      # Single-contact input state
+├── os/
+│   ├── app.h            # Application, Event, APP_REGISTER
+│   └── os.h/.cpp        # Registry, lifecycle and update
+├── gfx/
+│   └── gfx.h/.cpp       # Minimal clipped rectangle rendering
+└── apps/
+    └── hello_touch.cpp  # First registered application
 targets/wasm/index.html
 tools/wasm.py
 tools/platform-wasm/
+test/wasm_touch.mjs
+platformio.ini
+build.sh
 ```
 
-Build output: `.pio/build/wasm/atum.wasm` and `index.html`.
+Build output: `.pio/build/wasm/atum.wasm` and `index.html`. The build script discovers all C++ sources under `src/`.
+
+### Regression test
+
+With Node.js installed on a development machine:
+
+```sh
+python3 tools/wasm.py build
+node test/wasm_touch.mjs
+```
+
+The test checks zero imports, boot and static registration, exact RGB565 pixel counts, drag, release, contact ownership, cancellation, edge clipping, fast taps and dirty-frame behavior. The refactored binary was tested with Clang and Node.js; the new browser startup path still needs an iPad acceptance test.
 
 ### Next milestones
 
-1. Extract the display and touch interfaces into independent HAL headers and introduce the BIOS configuration contract.
-2. Add the application lifecycle and registry (`app.h`, `APP_REGISTER`), then move the square demo out of the platform entry point.
-3. Add the always-available RX/TX service port with PING/PONG and VERSION, followed by automated black-box tests.
-4. Implement the configurable simulator screen (ESC, settings, application selection, RUN) and actual multitouch.
-5. Add SDL3 desktop and ESP32 backends; validate the same reference applications across targets.
-6. Integrate KEHMRA, the PocketOS GUI and animation engine, FENIX and PCM audio incrementally. Add storage, clock and other services as needed.
-7. Design the versioned portable application format and OS VM once the native SDK contract is proven.
+1. Add the always-available RX/TX service port with PING/PONG and VERSION.
+2. Expand BIOS configuration and move platform-specific entry points into their target directories.
+3. Implement the configurable simulator screen (ESC, settings, application selection, RUN) and actual multitouch.
+4. Add SDL3 desktop and ESP32 backends; validate the same reference applications across targets.
+5. Integrate KEHMRA, the PocketOS GUI and animation engine, FENIX and PCM audio incrementally. Add storage, clock and other services as needed.
+6. Implement the console and graphical Hello World SDK examples and design the versioned portable application format and OS VM once the native SDK contract is proven.
 
-The native PlatformIO environments and SDK examples are not yet implemented. The immediate goal is a small, tested vertical slice, not a full OS.
+The native PlatformIO environments, full BIOS driver ABI and remaining SDK interfaces are not yet implemented. The immediate goal is a small, tested vertical slice, not a full OS.

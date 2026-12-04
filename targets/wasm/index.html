@@ -23,6 +23,8 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
       const wasm = instance.exports;
+      wasm.__wasm_call_ctors();
+      if (!wasm.os_boot()) throw new Error('ATUM boot failed');
       const width = canvas.width = wasm.display_width();
       const height = canvas.height = wasm.display_height();
       const ctx = canvas.getContext('2d', { alpha: false });

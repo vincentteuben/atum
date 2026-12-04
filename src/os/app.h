@@ -1,0 +1,33 @@
+#pragma once
+#include "gfx/gfx.h"
+#include "hal/touch.h"
+
+struct Event {
+    unsigned id;
+    int x, y;
+    TouchState state;
+};
+
+class Application {
+public:
+    virtual void setup() {}
+    virtual void loop() {}
+    virtual void cleanup() {}
+    virtual void pause() {}
+    virtual void resume() {}
+    virtual bool event(const Event&) { return false; }
+protected:
+    // Static app instances; never delete through Application*.
+    ~Application() = default;
+};
+
+struct AppRegistrar {
+    const char* name;
+    Application* app;
+    AppRegistrar* next;
+    AppRegistrar(const char* name, Application* app);
+};
+
+#define APP_REGISTER(name, type) \
+    static type instance_##type; \
+    static AppRegistrar registrar_##type(name, &instance_##type)

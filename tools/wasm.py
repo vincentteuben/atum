@@ -18,12 +18,15 @@ def build(output):
     if not shutil.which(compiler):
         raise SystemExit('Clang++ not found. Install LLVM with wasm-ld, or set ATUM_CLANGXX.')
     output.mkdir(parents=True, exist_ok=True)
+    sources = sorted((ROOT / 'src').rglob('*.cpp'))
     command = [compiler, '--target=wasm32-unknown-unknown', '-std=c++17', '-O2',
                '-ffreestanding', '-fno-exceptions', '-fno-rtti', '-nostdlib',
-               '-Wl,--no-entry', '-Wl,--export=display_width', '-Wl,--export=display_height',
+               '-I' + str(ROOT / 'src'), '-I' + str(ROOT / 'src' / 'os'),
+               '-Wl,--no-entry', '-Wl,--export=__wasm_call_ctors', '-Wl,--export=os_boot',
+               '-Wl,--export=display_width', '-Wl,--export=display_height',
                '-Wl,--export=display_framebuffer', '-Wl,--export=touch_set',
                '-Wl,--export=os_update', '-Wl,--export-memory',
-               str(ROOT / 'src' / 'main.cpp'), '-o', str(output / 'atum.wasm')]
+               *[str(source) for source in sources], '-o', str(output / 'atum.wasm')]
     subprocess.run(command, check=True)
     shutil.copyfile(ROOT / 'targets' / 'wasm' / 'index.html', output / 'index.html')
     print(f'Built {output / "atum.wasm"}', flush=True)

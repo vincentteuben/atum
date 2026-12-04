@@ -24,10 +24,11 @@ def run_action(target, source, env):
     return invoke("serve")
 
 
+sources = sorted(p for p in (root / "src").rglob("*")
+                 if p.is_file() and p.suffix in (".cpp", ".h", ".hpp"))
 artifacts = env.Command(
     [str(output / "atum.wasm"), str(output / "index.html")],
-    [str(root / "src" / "main.cpp"), str(root / "targets" / "wasm" / "index.html"),
-     str(script)],
+    [str(p) for p in sources] + [str(root / "targets" / "wasm" / "index.html"), str(script)],
     env.VerboseAction(build_action, "Building ATUM WASM"),
 )
 Default(env.Alias("buildprog", artifacts))

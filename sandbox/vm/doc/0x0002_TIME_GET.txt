@@ -1,0 +1,40 @@
+# 0x0002 TIME GET
+
+  Arguments: NONE
+  Returns: STRING
+
+  Description:
+    Returns the virtual clock time as HH:MM.
+    The VM's clock initially reads 00:00.
+    The TIME GET instruction prints the returned value followed by LF.
+
+  Native call:
+    const char* time_get();
+
+  Command example (statement syntax):
+    > TIME GET
+    ] 00:00
+
+  BASIC example:
+    10 TIME GET
+
+  C++ example (native interface):
+    print(time_get());
+
+  Expected output:
+    00:00
+
+  Expected output bytes:
+    30 30 3A 30 30 0A
+
+  Expected bytecode:
+    02 00
+
+  Test:
+    examples/0x0002_TIME_GET.BAS
+
+  Notes:
+    The clock is local to one VM invocation; it does not tick yet.
+    The native call returns a borrowed pointer to the clock string.
+    The standalone interactive COMMAND shell and public C++ SDK are
+    not implemented yet.

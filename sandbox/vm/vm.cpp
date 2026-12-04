@@ -3,6 +3,8 @@
 #include <string.h>
 
 constexpr uint16_t OP_PRINT = 0x0001;
+constexpr uint16_t OP_TIME_GET = 0x0002;
+constexpr uint16_t OP_TIME_SET = 0x0003;
 constexpr size_t MAX_PROGRAM = 1024 * 1024;
 constexpr size_t MAX_STRING = 65535;
 
@@ -11,6 +13,22 @@ static uint8_t source[MAX_PROGRAM];
 static uint8_t code[MAX_PROGRAM];
 static char text[MAX_STRING + 1];
 static size_t source_size, code_size;
+static char clock_time[6] = "00:00";
+
+const char* time_get() {
+    return clock_time;
+}
+
+bool time_set(const char* value) {
+    if (strlen(value) != 5 || value[2] != ':') return false;
+    for (unsigned i = 0; i < 5; ++i)
+        if (i != 2 && (value[i] < '0' || value[i] > '9')) return false;
+    unsigned hour = (value[0] - '0') * 10 + value[1] - '0';
+    unsigned minute = (value[3] - '0') * 10 + value[4] - '0';
+    if (hour > 23 || minute > 59) return false;
+    memcpy(clock_time, value, sizeof clock_time);
+    return true;
+}
 
 void print(const char* value) {
     puts(value);
@@ -78,18 +96,43 @@ static void skip_space(size_t& p, size_t end) {
     while (p < end && (source[p] == ' ' || source[p] == '\t' || source[p] == '\r')) ++p;
 }
 
+static bool match_keyword(size_t& p, size_t end, const char* keyword) {
+    size_t start = p;
+    for (size_t i = 0; keyword[i]; ++i) {
+        if (p == end) { p = start; return false; }
+        uint8_t c = source[p++];
+        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+        if (c != keyword[i]) { p = start; return false; }
+    }
+    if (p < end && source[p] != ' ' && source[p] != '\t' &&
+        source[p] != '\r' && source[p] != '"') {
+        p = start;
+        return false;
+    }
+    return true;
+}
+
 // Minimal BASIC frontend. Optional line labels; source-file order.
 static bool compile_line(size_t p, size_t end) {
     skip_space(p, end);
     if (p == end) return true;
     while (p < end && source[p] >= '0' && source[p] <= '9') ++p;
     skip_space(p, end);
-    const char* keyword = "PRINT";
-    for (size_t i = 0; keyword[i]; ++i) {
-        if (p == end) return false;
-        uint8_t c = source[p++];
-        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
-        if (c != keyword[i]) return false;
+    uint16_t opcode;
+    if (match_keyword(p, end, "PRINT")) {
+        opcode = OP_PRINT;
+    } else if (match_keyword(p, end, "TIME")) {
+        skip_space(p, end);
+        if (match_keyword(p, end, "GET")) {
+            skip_space(p, end);
+            if (p != end || MAX_PROGRAM - code_size < 2) return false;
+            emit_u16(OP_TIME_GET);
+            return true;
+        }
+        if (!match_keyword(p, end, "SET")) return false;
+        opcode = OP_TIME_SET;
+    } else {
+        return false;
     }
     skip_space(p, end);
     if (p == end || source[p++] != '"') return false;
@@ -107,7 +150,7 @@ static bool compile_line(size_t p, size_t end) {
     skip_space(p, end);
     if (!closed || p != end || !valid_utf8(text, n)) return false;
     if (MAX_PROGRAM - code_size < 4 + n) return false;
-    emit_u16(OP_PRINT);
+    emit_u16(opcode);
     emit_u16(static_cast<uint16_t>(n));
     memcpy(code + code_size, text, n);
     code_size += n;
@@ -132,23 +175,34 @@ static bool compile_basic() {
     return true;
 }
 
+static bool read_string(size_t& pc) {
+    if (code_size - pc < 2) return fail("truncated string length");
+    uint16_t n = read_u16(pc);
+    if (code_size - pc < n) return fail("truncated string");
+    memcpy(text, code + pc, n);
+    if (!valid_utf8(text, n)) return fail("invalid UTF-8 string");
+    text[n] = '\0';
+    pc += n;
+    return true;
+}
+
 // Runtime knows bytecode only. Strings on the wire are length-prefixed.
 static bool execute() {
     size_t pc = 0;
     while (pc < code_size) {
         if (code_size - pc < 2) return fail("truncated opcode");
         switch (read_u16(pc)) {
-        case OP_PRINT: {
-            if (code_size - pc < 2) return fail("truncated string length");
-            uint16_t n = read_u16(pc);
-            if (code_size - pc < n) return fail("truncated string");
-            memcpy(text, code + pc, n);
-            if (!valid_utf8(text, n)) return fail("invalid UTF-8 string");
-            text[n] = '\0';
-            pc += n;
+        case OP_PRINT:
+            if (!read_string(pc)) return false;
             print(text);
             break;
-        }
+        case OP_TIME_GET:
+            print(time_get());
+            break;
+        case OP_TIME_SET:
+            if (!read_string(pc)) return false;
+            if (!time_set(text)) return fail("invalid time; expected HH:MM (00:00-23:59)");
+            break;
         default:
             return fail("unknown or reserved opcode");
         }

@@ -1,0 +1,8 @@
+{
+  "name": "atum-wasm",
+  "title": "ATUM Bare WebAssembly",
+  "description": "Freestanding Clang WASM target for ATUM",
+  "version": "0.1.0",
+  "frameworks": {},
+  "packages": {}
+}

@@ -6,7 +6,7 @@ ATUM is a portable virtual computer platform for developing games, graphical app
 
 ATUM brings together the technology and experience of five earlier projects: PocketOS (kernel, GUI, animation and runtime), KEHMRA (2D vector graphics and fonts), FENIX (software 3D rendering), RAITH (WebAssembly and games), and PTAH (GUI architecture).
 
-> **Status:** Initial architecture and SDK specification. The examples and build commands below describe the intended developer experience; the implementation is not yet available.
+> **Status:** Initial architecture and SDK specification. The examples and build commands below describe the intended developer experience; the first bare-WASM proof of concept is available; the OS and SDK implementation is still planned.
 
 ## Architecture
 
@@ -152,22 +152,40 @@ This is the first interactive acceptance test: draw a black square at each activ
 
 ## Build and run
 
-The following is the planned build workflow. Environment names and scripts will be finalized when the first implementation lands.
+### First working target: bare WebAssembly
+
+Install PlatformIO Core and LLVM Clang with the WebAssembly linker (`wasm-ld`).
+Ensure `clang++` is on PATH, or set `ATUM_CLANGXX` to the full path of a compatible Clang++ executable.
+On macOS, use an LLVM build with the WebAssembly target and linker rather than assuming Apple Clang includes them.
 
 ```sh
 git clone https://github.com/vincentteuben/atum.git
 cd atum
+pio run
+pio run -t run
+```
+
+The default `wasm` environment uses the small in-repository PlatformIO platform under `tools/platform-wasm`.
+It compiles `src/main.cpp` directly to `.pio/build/wasm/atum.wasm` with no Emscripten, WASI, or standard library.
+The run target builds first, starts a loopback-only HTTP server on a free port, and opens the default browser.
+The page displays Hello World from WASM memory and a button increments a counter in C++.
+Press Ctrl+C in the terminal to stop the server. If automatic browser launch is unavailable, open the printed URL manually.
+
+For development without PlatformIO (e.g. a-Shell, if its Clang and Python support the required features):
+
+```sh
+python3 tools/wasm.py build
+python3 tools/wasm.py serve --port 8080 --no-browser
+```
+
+Open `http://127.0.0.1:8080/` in the browser. On iPadOS, the server may need to remain in the foreground or side-by-side with the browser.
+
+### Planned native targets
+
+```sh
 pio run -e windows_x86    # or linux_x86
 pio run -e tab5 -t upload # or cardputer
 ```
 
-Run the generated desktop executable with the desired registered application, or select it in the simulator configuration screen and press RUN.
-
-For the browser target (including iPad development with a-Shell), compile using bare Clang and serve the generated HTML, JavaScript and WASM locally:
-
-```sh
-sh build.sh wasm
-python3 -m http.server 8080
-```
-
-Open `http://localhost:8080` in the browser. The first release is complete when the console, graphics and touch reference applications work on the applicable targets without changes to application source.
+These environments and the SDK examples above are not yet implemented.
+The first release is complete when the console, graphics and touch reference applications work on the applicable targets without changes to application source.

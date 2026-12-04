@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATUM | WASM</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+           background: white; color: black; font: 16px system-ui, sans-serif; }
+    main { text-align: center; }
+    h1 { font-size: 24px; font-weight: 500; }
+    small { color: #555; }
+    button { font: inherit; padding: 8px 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="message">Loading WASM...</h1>
+    <button id="tick" disabled>Tick: 0</button>
+    <p><small>ATUM / bare WebAssembly</small></p>
+  </main>
+  <script type="module">
+    const message = document.getElementById('message');
+    const tick = document.getElementById('tick');
+    try {
+      const response = await fetch('./atum.wasm', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+      const wasm = instance.exports;
+      const memory = new Uint8Array(wasm.memory.buffer);
+      const start = wasm.atum_hello();
+      const end = memory.indexOf(0, start);
+      if (end < 0) throw new Error('Unterminated WASM string');
+      message.textContent = new TextDecoder().decode(memory.subarray(start, end));
+      console.log(message.textContent);
+      tick.disabled = false;
+      tick.onclick = () => { tick.textContent = `Tick: ${wasm.atum_tick()}`; };
+    } catch (error) {
+      message.textContent = `WASM error: ${error.message}`;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

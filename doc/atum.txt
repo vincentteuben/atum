@@ -1,0 +1,654 @@
+ATUM
+One Computer. Any Hardware.
+
+ATUM COMMAND INSTRUCTION SET
+Gold Master Proposal
+Date: 2026-12-04
+Status: DRAFT -- proposed ABI, not frozen or fully implemented.
+
+PURPOSE AND SOURCES
+===================
+Unify the functionality of the earlier projects into one portable OS
+command instruction set. Existing project-specific opcode numbers are not
+the basis of this allocation.
+
+Project       Functional design inputs
+ATUM          BIOS, lifecycle, Command, clock, PCM, touch.
+PocketOS      Services, drivers, registry, settings, logging, GUI,
+              animation, notifications, power, network, REPL.
+KEHMRA        Vector graphics, paths, Bezier curves, fonts, graphics state.
+FENIX         3D rendering, camera, textures, models, depth buffer.
+Tisnatos      RAM/VRAM, scheduler, processes, display buffers, performance.
+PTAH          GPIO, events, GUI objects, themes.
+RAITH         WASM, keyboard, mouse, gamepad, framebuffer.
+
+Source references:
+  https://github.com/vincentteuben/atum
+  https://github.com/vincentteuben/PocketOS
+  https://github.com/vincentteuben/kehmra
+  Earlier PocketOS, FENIX, PTAH and RAITH source archives.
+
+The PocketOS, KEHMRA and ATUM interfaces were inspected directly.
+The remaining project descriptions are design inputs from earlier project
+context; their complete archived implementations have not been independently
+audited for this proposal. Proposed additions are not implementation claims.
+
+OPCODE STRUCTURE
+================
+Unsigned 16-bit opcode:
+    high byte = subsystem
+    low byte  = operation
+
+Example: 0x0502 = CLOCK SET.
+
+Subsystem ranges allow expansion without renumbering existing operations.
+Once the ABI is frozen, assigned numbers must not be changed or reused.
+The operation names, descriptions and allocations below are a proposal.
+
+# SYSTEM
+0x0000  RESERVED           Don't use this value.
+0x0001  VERSION            Get the current ATUM version.
+0x0002  PING               Check if the computer is responding.
+0x0003  HELP               List supported commands.
+0x0004  SYSTEM INFO        Get system information.
+0x0005  SYSTEM STATUS      Get the current system state.
+0x0006  SYSTEM RESET       Restart the computer.
+0x0007  SYSTEM SHUTDOWN    Shut down the computer.
+0x0008  SYSTEM UPTIME      Get system uptime.
+0x0009  SYSTEM FPS GET     Get the target frame rate.
+0x000A  SYSTEM FPS SET     Set the target frame rate.
+0x000B  SYSTEM PERF        Get performance statistics.
+0x000C  SYSTEM SLEEP       Enter a low-power state.
+0x000D  SYSTEM WAKE        Request a system wake-up.
+0x000E  SYSTEM CAPS        Get available hardware capabilities.
+0x000F  SYSTEM ABI         Get the supported command ABI version.
+
+# APPLICATION
+0x0101  APP LIST           List available applications.
+0x0102  APP INFO           Get application metadata.
+0x0103  APP CURRENT        Get the foreground application.
+0x0104  APP START          Start an application.
+0x0105  APP STOP           Stop an application.
+0x0106  APP PAUSE          Pause an application.
+0x0107  APP RESUME         Resume an application.
+0x0108  APP RESTART        Restart an application.
+0x0109  APP NEXT           Start the next application.
+0x010A  APP PREVIOUS       Start the previous application.
+0x010B  APP LOAD           Load an application binary.
+0x010C  APP UNLOAD         Unload an application binary.
+0x010D  APP STATUS         Get application runtime state.
+0x010E  APP ACTIONS        List application quick actions.
+0x010F  APP ACTION         Execute an application quick action.
+0x0110  APP SETTINGS       List application settings.
+0x0111  APP SETTING GET    Get an application setting.
+0x0112  APP SETTING SET    Set an application setting.
+0x0113  APP MESSAGE        Send a message to an application.
+
+PocketOS quick actions and settings expose the same application controls to
+both the GUI and REPL. The application manager also incorporates ATUM's
+existing lifecycle and the process-state concepts of Tisnatos.
+
+# MEMORY
+0x0201  MEMORY INFO        Get memory capacity and usage.
+0x0202  MEMORY ALLOC       Allocate a memory block.
+0x0203  MEMORY FREE        Release a memory block.
+0x0204  MEMORY REALLOC     Resize a memory block.
+0x0205  MEMORY READ        Read bytes from a memory block.
+0x0206  MEMORY WRITE       Write bytes to a memory block.
+0x0207  MEMORY COPY        Copy memory between blocks.
+0x0208  MEMORY FILL        Fill a memory block.
+0x0209  MEMORY STATS       Get allocator statistics.
+
+RAM and VRAM are different memory types, not separate opcode sets.
+External commands use validated memory handles, never arbitrary native
+pointers. Enforce ownership and bounds checks.
+
+# BIOS, DRIVERS AND SERVICES
+0x0301  BIOS INFO          Get BIOS information.
+0x0302  BIOS CONFIG GET    Get the hardware configuration.
+0x0303  BIOS CONFIG SET    Set the pending boot configuration.
+0x0304  BIOS CONFIG SAVE   Save the boot configuration.
+0x0305  BIOS CONFIG LOAD   Load a boot configuration.
+
+0x0310  DRIVER LIST        List available drivers.
+0x0311  DRIVER INFO        Get driver information.
+0x0312  DRIVER STATUS      Get driver status.
+
+0x0320  SERVICE LIST       List available services.
+0x0321  SERVICE INFO       Get service information.
+0x0322  SERVICE STATUS     Get service status.
+0x0323  SERVICE GET        Read a service property.
+0x0324  SERVICE SET        Write a public service property.
+
+0x0330  REGISTRY LIST      List public registry entries.
+0x0331  REGISTRY GET       Read a registry value.
+
+Inspired by PocketOS driver and service registries.
+BIOS CONFIG SET updates the configuration for the next boot. The simulator
+configuration can therefore also be controlled through COMMAND.
+
+# TIMER
+0x0401  TIMER MS           Get monotonic milliseconds.
+0x0402  TIMER US           Get monotonic microseconds.
+0x0403  TIMER CREATE       Create a software timer.
+0x0404  TIMER START        Start a timer.
+0x0405  TIMER STOP         Stop a timer.
+0x0406  TIMER DELETE       Delete a timer.
+0x0407  TIMER STATUS       Get timer state.
+0x0408  TIMER WAIT         Suspend execution for a duration.
+0x0409  TIMER YIELD        Yield execution to the scheduler.
+
+Monotonic time is independent of the calendar clock. TIMER WAIT must
+suspend only the calling task, never block the whole operating system.
+
+# CLOCK
+0x0501  CLOCK GET          Get the current date and time.
+0x0502  CLOCK SET          Set the current date and time.
+0x0503  DATE GET           Get the current date.
+0x0504  DATE SET           Set the current date.
+0x0505  TIME GET           Get the current time.
+0x0506  TIME SET           Set the current time.
+0x0507  CLOCK SYNC         Synchronize the real-time clock.
+0x0508  CLOCK ALARM SET    Configure an alarm.
+0x0509  CLOCK ALARM GET    Get alarm configuration.
+0x050A  CLOCK ALARM CLEAR  Remove an alarm.
+
+# DISPLAY
+0x0601  DISPLAY INFO       Get display capabilities.
+0x0602  DISPLAY STATUS     Get display runtime statistics.
+0x0603  DISPLAY SIZE       Get display resolution.
+0x0604  DISPLAY FORMAT     Get the framebuffer pixel format.
+0x0605  DISPLAY PRESENT    Present the current framebuffer.
+0x0606  DISPLAY READ       Read framebuffer pixels.
+0x0607  DISPLAY WRITE      Write framebuffer pixels.
+0x0608  DISPLAY BRIGHT GET Get display brightness.
+0x0609  DISPLAY BRIGHT SET Set display brightness.
+0x060A  DISPLAY ROTATE GET Get display rotation.
+0x060B  DISPLAY ROTATE SET Set display rotation.
+0x060C  DISPLAY ENABLE     Enable the display.
+0x060D  DISPLAY DISABLE    Disable the display.
+0x060E  DISPLAY CAPTURE    Capture the current framebuffer.
+
+Inspired by the PocketOS video driver and Tisnatos framebuffer concepts.
+
+# INPUT
+0x0701  INPUT INFO         Get available input devices.
+0x0702  INPUT STATUS       Get input subsystem status.
+
+0x0710  TOUCH INFO         Get touchscreen capabilities.
+0x0711  TOUCH GET          Get active touch contacts.
+0x0712  TOUCH INJECT       Inject a simulated touch event.
+
+0x0720  MOUSE GET          Get mouse position and buttons.
+0x0721  MOUSE INJECT       Inject a simulated mouse event.
+0x0722  MOUSE VISIBLE      Set mouse cursor visibility.
+
+0x0730  KEYBOARD GET       Get the current keyboard state.
+0x0731  KEYBOARD READ      Read a keyboard event.
+0x0732  KEYBOARD TEXT      Read UTF-8 text input.
+0x0733  KEYBOARD INJECT    Inject a simulated keyboard event.
+0x0734  KEYBOARD LAYOUT    Configure keyboard layout.
+
+0x0740  GAMEPAD INFO       Get gamepad capabilities.
+0x0741  GAMEPAD GET        Get gamepad buttons and axes.
+0x0742  GAMEPAD INJECT     Inject a simulated gamepad event.
+0x0743  GAMEPAD VIBRATE    Activate gamepad vibration.
+
+0x0750  BUTTON GET         Get physical button states.
+
+Input injection enables automated black-box tests of games and applications
+without physically touching the display. Requires explicit authorization.
+
+# AUDIO
+0x0801  AUDIO INFO         Get audio capabilities.
+0x0802  AUDIO STATUS       Get audio subsystem status.
+0x0803  AUDIO VOLUME GET   Get output volume.
+0x0804  AUDIO VOLUME SET   Set output volume.
+0x0805  AUDIO MUTE GET     Get mute state.
+0x0806  AUDIO MUTE SET     Set mute state.
+0x0807  AUDIO TONE         Generate a tone.
+
+0x0810  AUDIO OPEN         Open a PCM output stream.
+0x0811  AUDIO WRITE        Write PCM samples.
+0x0812  AUDIO CLOSE        Close a PCM stream.
+0x0813  AUDIO AVAILABLE    Get available buffer space.
+0x0814  AUDIO FLUSH        Discard queued audio.
+0x0815  AUDIO PLAY         Play an audio resource.
+0x0816  AUDIO STOP         Stop audio playback.
+0x0817  AUDIO PAUSE        Pause audio playback.
+0x0818  AUDIO RESUME       Resume audio playback.
+
+0x0820  MIC INFO           Get microphone capabilities.
+0x0821  MIC LEVEL          Get microphone signal level.
+0x0822  MIC OPEN           Open a PCM input stream.
+0x0823  MIC READ           Read PCM samples.
+0x0824  MIC CLOSE          Close a PCM input stream.
+
+# FILESYSTEM
+0x0901  FS INFO            Get filesystem capacity and usage.
+0x0902  FS LIST            List directory contents.
+0x0903  FS EXISTS          Check if a path exists.
+0x0904  FS STAT            Get file or directory metadata.
+0x0905  FS CREATE          Create a file.
+0x0906  FS READ            Read file contents.
+0x0907  FS UPDATE          Update file contents.
+0x0908  FS DELETE          Delete a file.
+0x0909  FS RENAME          Rename or move a file.
+0x090A  FS COPY            Copy a file.
+0x090B  FS MKDIR           Create a directory.
+0x090C  FS RMDIR           Remove a directory.
+
+0x0910  FS OPEN            Open a file stream.
+0x0911  FS CLOSE           Close a file stream.
+0x0912  FS SEEK            Set the file position.
+0x0913  FS TELL            Get the file position.
+0x0914  FS STREAM READ     Read bytes from a file stream.
+0x0915  FS STREAM WRITE    Write bytes to a file stream.
+0x0916  FS SYNC            Flush pending filesystem writes.
+
+The CRUD abstraction is complemented by streaming for larger files.
+
+# NETWORK
+0x0A01  NET INFO           Get network capabilities.
+0x0A02  NET STATUS         Get network connection status.
+0x0A03  NET SCAN           Scan for available networks.
+0x0A04  NET SCAN GET       Get network scan results.
+0x0A05  NET CONNECT        Connect to a network.
+0x0A06  NET DISCONNECT     Disconnect from a network.
+0x0A07  NET IP             Get IP configuration.
+0x0A08  NET RSSI           Get wireless signal strength.
+0x0A09  NET DNS            Resolve a hostname.
+
+0x0A10  HTTP GET           Start an HTTP GET request.
+0x0A11  HTTP POST          Start an HTTP POST request.
+0x0A12  HTTP PUT           Start an HTTP PUT request.
+0x0A13  HTTP DELETE        Start an HTTP DELETE request.
+0x0A14  HTTP STATUS        Get HTTP request state.
+0x0A15  HTTP READ          Read an HTTP response.
+0x0A16  HTTP CANCEL        Cancel an HTTP request.
+
+0x0A20  SOCKET OPEN        Open a network socket.
+0x0A21  SOCKET SEND        Send network data.
+0x0A22  SOCKET RECEIVE     Receive network data.
+0x0A23  SOCKET CLOSE       Close a network socket.
+0x0A24  SOCKET LISTEN      Listen for connections.
+0x0A25  SOCKET ACCEPT      Accept a connection.
+
+Extends PocketOS Wi-Fi scan, SSID, RSSI and connection status.
+Not every operation is available on every target. Browser WASM cannot
+directly access arbitrary TCP sockets or Wi-Fi scans.
+
+# SENSORS
+0x0B01  SENSOR LIST        List available sensors.
+0x0B02  SENSOR INFO        Get sensor capabilities.
+0x0B03  SENSOR READ        Read a sensor value.
+
+0x0B10  ACCEL GET          Get accelerometer values.
+0x0B11  GYRO GET           Get gyroscope values.
+0x0B12  MOTION GET         Get combined IMU data.
+0x0B13  ORIENTATION GET    Get device orientation.
+0x0B14  ORIENTATION LOCK   Configure orientation locking.
+0x0B15  MOTION CALIBRATE   Calibrate motion sensors.
+
+0x0B20  LIGHT GET          Get ambient light level.
+0x0B21  TEMP GET           Get temperature.
+0x0B22  HUMIDITY GET       Get humidity.
+0x0B23  PRESSURE GET       Get atmospheric pressure.
+0x0B24  PROXIMITY GET      Get proximity sensor data.
+0x0B25  COMPASS GET        Get compass heading.
+0x0B26  LOCATION GET       Get geographic location.
+
+0x0B30  CAMERA INFO        Get camera capabilities.
+0x0B31  CAMERA OPEN        Open the camera.
+0x0B32  CAMERA CAPTURE     Capture an image.
+0x0B33  CAMERA CLOSE       Close the camera.
+
+IMU and orientation are directly inspired by PocketOS; additional
+sensor capabilities are proposed extensions.
+
+# POWER
+0x0C01  POWER INFO         Get power subsystem capabilities.
+0x0C02  POWER STATUS       Get current power state.
+0x0C03  BATTERY GET        Get battery level and voltage.
+0x0C04  CHARGING GET       Get charging state.
+0x0C05  POWER SOURCE       Get the current power source.
+0x0C06  POWER MODE GET     Get the power profile.
+0x0C07  POWER MODE SET     Set the power profile.
+0x0C08  CPU INFO           Get processor information.
+0x0C09  CPU LOAD           Get processor utilization.
+0x0C0A  CPU TEMP           Get processor temperature.
+
+# GRAPHICS (KEHMRA)
+0x0D01  GFX INFO           Get graphics capabilities.
+0x0D02  GFX CLEAR          Clear the drawing surface.
+0x0D03  GFX PIXEL          Draw a pixel.
+0x0D04  GFX LINE           Draw a line.
+0x0D05  GFX RECT           Draw a rectangle.
+0x0D06  GFX ROUNDRECT      Draw a rounded rectangle.
+0x0D07  GFX CIRCLE         Draw a circle.
+0x0D08  GFX ELLIPSE        Draw an ellipse.
+0x0D09  GFX TRIANGLE       Draw a triangle.
+0x0D0A  GFX POLYGON        Draw a polygon.
+0x0D0B  GFX POLYLINE       Draw a polyline.
+0x0D0C  GFX ARC            Draw an arc.
+0x0D0D  GFX TEXT           Draw text.
+0x0D0E  GFX TEXT SIZE      Measure text dimensions.
+0x0D0F  GFX IMAGE          Draw a bitmap resource.
+
+0x0D20  GFX FILL COLOR     Set fill color.
+0x0D21  GFX STROKE COLOR   Set stroke color.
+0x0D22  GFX STROKE WIDTH   Set stroke width.
+0x0D23  GFX FILL ENABLE    Enable or disable filling.
+0x0D24  GFX STROKE ENABLE  Enable or disable stroking.
+0x0D25  GFX FILL RULE      Set the polygon fill rule.
+0x0D26  GFX FONT           Select a font.
+0x0D27  GFX FONT SIZE      Set font size.
+0x0D28  GFX TEXT ALIGN     Set text alignment.
+0x0D29  GFX CLIP           Set the clipping region.
+0x0D2A  GFX VIEWBOX        Set the logical viewport.
+0x0D2B  GFX TRANSFORM      Set the transformation matrix.
+0x0D2C  GFX STATE PUSH     Save graphics state.
+0x0D2D  GFX STATE POP      Restore graphics state.
+
+0x0D40  PATH BEGIN         Begin a vector path.
+0x0D41  PATH MOVE          Move the current point.
+0x0D42  PATH LINE          Append a line segment.
+0x0D43  PATH QUADRATIC     Append a quadratic Bezier curve.
+0x0D44  PATH CUBIC         Append a cubic Bezier curve.
+0x0D45  PATH CLOSE         Close the current path.
+0x0D46  PATH DRAW          Render the current path.
+
+0x0D50  GFX TARGET         Select a rendering surface.
+0x0D51  GFX RESET          Reset graphics state.
+0x0D52  GFX EXEC           Execute KEHMRA graphics bytecode.
+
+ATUM's public graphics commands do not replace KEHMRA's internal opcode
+ABI. GFX EXEC can execute an entire existing KEHMRA program. Rounded
+rectangles, triangles and arcs can be translated to KEHMRA paths.
+Some graphics state operations, bitmap rendering and font selection
+still require implementation.
+
+# GUI (PocketGUI)
+0x0E01  GUI PAGE           Draw a themed page.
+0x0E02  GUI PANEL          Draw a panel.
+0x0E03  GUI LABEL          Draw a label.
+0x0E04  GUI BUTTON         Draw a button.
+0x0E05  GUI TOGGLE         Draw a toggle.
+0x0E06  GUI SLIDER         Draw a slider.
+0x0E07  GUI PROGRESS       Draw a progress indicator.
+0x0E08  GUI METRIC         Draw a metric.
+0x0E09  GUI LISTROW        Draw a list row.
+0x0E0A  GUI CHIP           Draw a status indicator.
+0x0E0B  GUI SPARKLINE      Draw a sparkline chart.
+0x0E0C  GUI GAUGE          Draw a gauge.
+0x0E0D  GUI CHOICE         Draw a choice control.
+
+0x0E20  GUI CREATE         Create a GUI object.
+0x0E21  GUI DELETE         Delete a GUI object.
+0x0E22  GUI SET            Set an object property.
+0x0E23  GUI GET            Get an object property.
+0x0E24  GUI ATTACH         Attach an object to a container.
+0x0E25  GUI DETACH         Detach an object.
+0x0E26  GUI RENDER         Render a GUI object tree.
+0x0E27  GUI FOCUS          Set keyboard focus.
+0x0E28  GUI INVALIDATE     Invalidate a GUI object.
+
+0x0E40  THEME GET          Get the current theme.
+0x0E41  THEME SET          Set the current theme.
+0x0E42  THEME COLOR GET    Get a theme color.
+0x0E43  THEME COLOR SET    Set a theme color.
+
+0x0E50  NOTIFY SHOW        Show a notification.
+0x0E51  NOTIFY DISMISS     Dismiss a notification.
+0x0E52  NOTIFY CLEAR       Clear all notifications.
+
+Includes both the immediate-mode and object-oriented PocketGUI interfaces.
+
+# ANIMATION
+0x0F01  ANIM CREATE        Create an animation.
+0x0F02  ANIM START         Start an animation.
+0x0F03  ANIM STOP          Stop an animation.
+0x0F04  ANIM PAUSE         Pause an animation.
+0x0F05  ANIM RESUME        Resume an animation.
+0x0F06  ANIM DELETE        Delete an animation.
+0x0F07  ANIM GET           Get the current animation value.
+0x0F08  ANIM SET           Configure animation properties.
+0x0F09  ANIM STATUS        Get animation state.
+0x0F0A  ANIM ENABLE        Enable or disable animations.
+
+Inspired by PocketOS property interpolation. Duration, delay, easing
+and repeat are animation parameters, not separate opcodes.
+
+# GRAPHICS 3D (FENIX)
+0x1001  FENIX INFO         Get 3D rendering capabilities.
+0x1002  FENIX CONFIG       Configure the 3D renderer.
+0x1003  FENIX CLEAR        Clear the rendering target.
+0x1004  FENIX DEPTH CLEAR  Clear the depth buffer.
+0x1005  FENIX CAMERA       Configure the camera.
+0x1006  FENIX LIGHT        Configure lighting.
+0x1007  FENIX TRANSFORM    Set a model transformation.
+0x1008  FENIX TEXTURE      Select a texture.
+0x1009  FENIX TRIANGLE     Render a 3D triangle.
+0x100A  FENIX MODEL        Render a 3D model.
+0x100B  FENIX TARGET       Select a rendering surface.
+0x100C  FENIX STATS        Get rendering statistics.
+
+# CONSOLE AND LOGGING
+0x1101  CONSOLE WRITE      Write text to the console.
+0x1102  CONSOLE READ       Read console input.
+0x1103  CONSOLE CLEAR      Clear the console.
+0x1104  CONSOLE HISTORY    Get console output history.
+0x1105  CONSOLE AVAILABLE  Get pending input size.
+
+0x1120  LOG WRITE          Write a log message.
+0x1121  LOG READ           Read log entries.
+0x1122  LOG CLEAR          Clear the log buffer.
+0x1123  LOG LEVEL GET      Get the current log level.
+0x1124  LOG LEVEL SET      Set the minimum log level.
+0x1125  LOG OUTPUT GET     Get configured log destinations.
+0x1126  LOG OUTPUT SET     Configure log destinations.
+
+# RESOURCES
+0x1201  RESOURCE LIST      List loaded resources.
+0x1202  RESOURCE INFO      Get resource metadata.
+0x1203  RESOURCE CREATE    Create a resource.
+0x1204  RESOURCE LOAD      Load a resource from storage.
+0x1205  RESOURCE DELETE    Delete a resource.
+0x1206  RESOURCE READ      Read resource data.
+0x1207  RESOURCE WRITE     Write resource data.
+0x1208  RESOURCE SAVE      Save a resource to storage.
+
+0x1220  SURFACE CREATE     Create a rendering surface.
+0x1221  SURFACE DELETE     Delete a rendering surface.
+0x1222  SURFACE INFO       Get surface information.
+0x1223  SURFACE COPY       Copy a rendering surface.
+
+A generic resource interface for graphics, fonts, audio, images and
+applications. KEHMRA and FENIX share surfaces and resources.
+
+# EVENTS
+0x1301  EVENT POLL         Poll the next pending event.
+0x1302  EVENT WAIT         Wait for an event.
+0x1303  EVENT SEND         Send an event.
+0x1304  EVENT SUBSCRIBE    Subscribe to an event type.
+0x1305  EVENT UNSUBSCRIBE  Unsubscribe from an event type.
+0x1306  EVENT CLEAR        Clear pending events.
+0x1307  EVENT COUNT        Get the number of pending events.
+
+Event types have their own enum: touch, keyboard, timer, audio completion,
+HTTP completion, orientation change, application messages, etc.
+
+# GPIO AND HARDWARE I/O
+0x1401  GPIO INFO          Get available GPIO capabilities.
+0x1402  GPIO MODE          Configure a GPIO pin.
+0x1403  GPIO READ          Read a digital input.
+0x1404  GPIO WRITE         Write a digital output.
+0x1405  ADC READ           Read an analog input.
+0x1406  DAC WRITE          Write an analog output.
+0x1407  PWM CONFIG         Configure a PWM output.
+0x1408  PWM WRITE          Set PWM duty cycle.
+
+0x1420  I2C TRANSFER       Perform an I2C transaction.
+0x1421  SPI TRANSFER       Perform an SPI transaction.
+0x1422  UART OPEN          Open a serial interface.
+0x1423  UART READ          Read serial data.
+0x1424  UART WRITE         Write serial data.
+0x1425  UART CLOSE         Close a serial interface.
+
+GPIO and peripheral access are optional capabilities.
+
+# COMMAND AND SCRIPTING
+0x1501  COMMAND INFO       Get command subsystem capabilities.
+0x1502  COMMAND EXEC       Execute a textual command.
+0x1503  COMMAND DESCRIBE   Get command metadata.
+0x1504  COMMAND STATUS     Get command subsystem state.
+
+0x1520  SCRIPT LOAD        Load a script.
+0x1521  SCRIPT SAVE        Save a script.
+0x1522  SCRIPT RUN         Execute a script.
+0x1523  SCRIPT STOP        Stop script execution.
+0x1524  SCRIPT PAUSE       Pause script execution.
+0x1525  SCRIPT RESUME      Resume script execution.
+0x1526  SCRIPT STATUS      Get script execution state.
+0x1527  SCRIPT LIST        List script contents.
+0x1528  SCRIPT DELETE      Delete a script.
+0x1529  SCRIPT STEP        Execute one script instruction.
+
+Supports the future BASIC interpreter and other script frontends.
+
+# RANDOM
+0x1601  RANDOM GET         Generate a random number.
+0x1602  RANDOM RANGE       Generate a bounded random number.
+0x1603  RANDOM SEED        Seed the pseudo-random generator.
+0x1604  RANDOM BYTES       Generate random bytes.
+
+Useful immediately for games such as Snake.
+
+# JOBS
+0x1701  JOB LIST           List pending operations.
+0x1702  JOB STATUS         Get operation state.
+0x1703  JOB RESULT         Get operation result.
+0x1704  JOB CANCEL         Cancel an operation.
+0x1705  JOB WAIT           Wait for operation completion.
+0x1706  JOB RELEASE        Release an operation handle.
+
+Generic asynchronous operations, particularly important for networking
+and browser WASM. Waiting must not block unrelated OS activity.
+
+# CLIPBOARD
+0x1801  CLIPBOARD GET      Read clipboard contents.
+0x1802  CLIPBOARD SET      Write clipboard contents.
+0x1803  CLIPBOARD CLEAR    Clear clipboard contents.
+
+# RESERVED
+0x1900 - 0xEFFF            Reserved for future subsystems.
+0xF000 - 0xFEFF            Reserved for experimental extensions.
+0xFF00 - 0xFFFE            Reserved for protocol extensions.
+0xFFFF  RESERVED           Don't use this value.
+
+All other unassigned values are reserved as well.
+
+SYSTEM ARCHITECTURE
+===================
+    +---------------------------------------------------------+
+    |             Applications / Games / BASIC                |
+    |                 C++ SDK / Application VM                |
+    +---------------------------------------------------------+
+                                |
+                                v
+    +---------------------------------------------------------+
+    |                         COMMAND                         |
+    |         exec() / opcode dispatcher / typed args         |
+    +---------------------------------------------------------+
+                                |
+                                v
+    +---------------------------------------------------------+
+    | 00 System         01 Application       02 Memory         |
+    | 03 BIOS/Services  04 Timer             05 Clock          |
+    | 06 Display        07 Input             08 Audio          |
+    | 09 Filesystem     0A Network           0B Sensors        |
+    | 0C Power          0D KEHMRA            0E PocketGUI      |
+    | 0F Animation      10 FENIX             11 Console/Log    |
+    | 12 Resources      13 Events            14 GPIO           |
+    | 15 Scripting      16 Random            17 Jobs           |
+    | 18 Clipboard                                            |
+    +---------------------------------------------------------+
+                                |
+                                v
+    +---------------------------------------------------------+
+    |          BIOS / Hardware Abstraction Layer              |
+    +---------------------------------------------------------+
+                                |
+                                v
+    Windows / Linux / macOS (SDL3) / WASM / Tab5 / Cardputer
+
+ONE OPERATION, FOUR INTERFACES
+=============================
+Example: generate a 196 Hz tone for 100 ms.
+
+C++ SDK:
+    speaker.tone(196, 100);
+
+Text COMMAND:
+    AUDIO TONE 196 100
+
+BASIC:
+    TONE 196, 100
+
+Binary instruction (illustrative, assuming two uint16_t arguments):
+    07 08 C4 00 64 00
+    ----- ----- -----
+    opcode  Hz   ms
+    0x0807 196   100
+
+Opcode and arguments are little-endian in this example.
+All four interfaces should use the same underlying system operation.
+The operand layout and extended C++ tone signature are proposed, not frozen.
+
+SEPARATE INSTRUCTION SETS
+=========================
+Keep general program execution out of the OS command instruction set.
+
+Examples of future VM instructions:
+    LOAD STORE PUSH POP ADD SUB MUL DIV MOD
+    AND OR XOR NOT CMP JMP JZ JNZ CALL RET HALT
+
+The application VM uses a SYSCALL instruction to invoke ATUM COMMAND.
+
+    ATUM VM       Program logic, control flow and calculations.
+    ATUM COMMAND  Operating system and subsystem operations.
+    KEHMRA VM     Graphics bytecode and rendering.
+
+These are independently versioned contracts.
+
+GOLD MASTER FREEZE CHECKLIST
+============================
+Before freezing the ABI, define:
+    - Exact operand types, sizes, layouts and return types.
+    - Byte order and variable-length argument encoding.
+    - Handle ownership, lifetime and bounds validation.
+    - Permissions, capabilities and remote authentication.
+    - Error/result codes; absent hardware returns NOT_SUPPORTED.
+    - Event types, asynchronous jobs and cancellation semantics.
+    - Scheduling rules and instruction budgets for nonblocking execution.
+    - Versioning and backwards-compatibility policy.
+
+Remote commands, destructive operations, memory access and input injection
+must be subject to explicit authorization. A cooperative scheduler does
+not guarantee responsiveness if an application hangs; watchdog or separate
+scheduling support is needed for that guarantee.
+
+Proposed future specification layout:
+    spec/
+      OPCODES.md
+      opcodes.json
+      TYPES.md
+      EVENTS.md
+      RESULTS.md
+
+Use one canonical machine-readable opcode definition (opcodes.json) to
+generate the C++ enum, text parser, HELP output, binary dispatcher,
+BASIC bindings, documentation and regression tests.
+
+This document is the initial human-readable Gold Master proposal.
+No source-code implementation changes are implied by this specification.

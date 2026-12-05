@@ -1,0 +1,2 @@
+10 T = TICKS()
+20 PRINT T

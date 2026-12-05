@@ -1,0 +1,31 @@
+# 0x000E RANDOM
+
+Native call:
+  uint16_t fast_rand16(void);
+
+BASIC syntax:
+  RANDOM()
+
+Bytecode:
+  UINT16 LE opcode 0x000E; destination.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Advances the shared unsigned 32-bit LCG state: state = state * 1664525 + 1013904223 modulo 2^32; returns upper 16 bits. Initial seed 1.
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 PRINT RANDOM()
+
+Expected output (framebuffer hash for graphics):
+15496
+
+Expected complete program bytecode (hex):
+0E 00 FF
+
+Test files:
+  ../test/0x000E_RANDOM.BAS
+  ../test/0x000E_RANDOM.out
+  ../test/0x000E_RANDOM.hex

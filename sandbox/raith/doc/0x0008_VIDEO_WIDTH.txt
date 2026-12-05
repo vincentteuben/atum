@@ -1,0 +1,32 @@
+# 0x0008 VIDEO WIDTH
+
+Native call:
+  int video_res_width(void);
+
+BASIC syntax:
+  VIDEO WIDTH()
+
+Bytecode:
+  UINT16 LE opcode 0x0008; destination.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Returns framebuffer width in pixels (800).
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 W = VIDEO WIDTH()
+20 PRINT W
+
+Expected output (framebuffer hash for graphics):
+800
+
+Expected complete program bytecode (hex):
+08 00 16 01 00 01 01 16
+
+Test files:
+  ../test/0x0008_VIDEO_WIDTH.BAS
+  ../test/0x0008_VIDEO_WIDTH.out
+  ../test/0x0008_VIDEO_WIDTH.hex

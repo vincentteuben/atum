@@ -1,0 +1,32 @@
+# 0x000F RANDOM SEED
+
+Native call:
+  void fast_srand(uint32_t seed);
+
+BASIC syntax:
+  RANDOM SEED seed
+
+Bytecode:
+  UINT16 LE opcode 0x000F; operand seed.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Sets the LCG state to seed (zero becomes 1). No console output. Test reads the first random result after seeding.
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 RANDOM SEED 12345
+20 PRINT RANDOM()
+
+Expected output (framebuffer hash for graphics):
+1337
+
+Expected complete program bytecode (hex):
+0F 00 00 39 30 00 00 0E 00 FF
+
+Test files:
+  ../test/0x000F_RANDOM_SEED.BAS
+  ../test/0x000F_RANDOM_SEED.out
+  ../test/0x000F_RANDOM_SEED.hex

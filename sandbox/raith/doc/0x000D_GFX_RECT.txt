@@ -1,0 +1,31 @@
+# 0x000D GFX RECT
+
+Native call:
+  void gfx_draw_square(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint32_t color);
+
+BASIC syntax:
+  GFX RECT x,y,w,h,color
+
+Bytecode:
+  UINT16 LE opcode 0x000D; five operands: x, y, w, h (0..65535), color.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Draws a solid rectangle, clipped to framebuffer bounds; zero width/height does nothing. No console output; test checks FNV-1a checksum of RGBA bytes.
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 GFX RECT 1,2,4,3,GREEN
+
+Expected output (framebuffer hash for graphics):
+BBA7C365
+
+Expected complete program bytecode (hex):
+0D 00 00 01 00 00 00 00 02 00 00 00 00 04 00 00 00 00 03 00 00 00 00 FF 00 FF 00
+
+Test files:
+  ../test/0x000D_GFX_RECT.BAS
+  ../test/0x000D_GFX_RECT.out
+  ../test/0x000D_GFX_RECT.hex

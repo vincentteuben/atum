@@ -1,0 +1,1 @@
+10 PRINT KEY UP(B)

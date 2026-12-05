@@ -1,0 +1,32 @@
+# 0x0002 TICKS
+
+Native call:
+  uint32_t ticks(void);
+
+BASIC syntax:
+  TICKS()
+
+Bytecode:
+  UINT16 LE opcode 0x0002; destination.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Reads the unsigned 32-bit millisecond counter supplied by the host. Initially zero; wraps modulo 2^32.
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 T = TICKS()
+20 PRINT T
+
+Expected output (framebuffer hash for graphics):
+1234
+
+Expected complete program bytecode (hex):
+02 00 13 01 00 01 01 13
+
+Test files:
+  ../test/0x0002_TICKS.BAS
+  ../test/0x0002_TICKS.out
+  ../test/0x0002_TICKS.hex

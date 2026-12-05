@@ -1,0 +1,31 @@
+# 0x000A VIDEO SIZE
+
+Native call:
+  int video_fb_size(void);
+
+BASIC syntax:
+  VIDEO SIZE()
+
+Bytecode:
+  UINT16 LE opcode 0x000A; destination.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Returns framebuffer size in bytes (1536000 = 800 * 480 * 4).
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 PRINT VIDEO SIZE()
+
+Expected output (framebuffer hash for graphics):
+1536000
+
+Expected complete program bytecode (hex):
+0A 00 FF
+
+Test files:
+  ../test/0x000A_VIDEO_SIZE.BAS
+  ../test/0x000A_VIDEO_SIZE.out
+  ../test/0x000A_VIDEO_SIZE.hex

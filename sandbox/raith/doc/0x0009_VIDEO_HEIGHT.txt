@@ -1,0 +1,31 @@
+# 0x0009 VIDEO HEIGHT
+
+Native call:
+  int video_res_height(void);
+
+BASIC syntax:
+  VIDEO HEIGHT()
+
+Bytecode:
+  UINT16 LE opcode 0x0009; destination.
+  See ../readme.md for shared operand/destination encoding.
+
+Behavior:
+  Returns framebuffer height in pixels (480).
+
+Test fixture:
+  Fresh process; --fixture sets ticks=1234, KEY_A, MOUSE_DOWN, X=123, Y=234.
+
+BASIC example:
+10 PRINT VIDEO HEIGHT()
+
+Expected output (framebuffer hash for graphics):
+480
+
+Expected complete program bytecode (hex):
+09 00 FF
+
+Test files:
+  ../test/0x0009_VIDEO_HEIGHT.BAS
+  ../test/0x0009_VIDEO_HEIGHT.out
+  ../test/0x0009_VIDEO_HEIGHT.hex

@@ -1,0 +1,2 @@
+10 W = VIDEO WIDTH()
+20 PRINT W

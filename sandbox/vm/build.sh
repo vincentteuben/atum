@@ -9,7 +9,7 @@ else
     binary=.build/vm.wasm
 fi
 printf 'Building VM...\n'
-clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ main.cpp vm.cpp -lc -o "$binary"
+clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ src/main.cpp src/vm.cpp src/BasicCompiler.cpp -lc -o "$binary"
 if [ "${1:-}" = --build-only ]; then
     exit 0
 fi

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 # Run from sandbox/vm or sandbox/vm/test; no subshells or pipes.
-if [ ! -f vm.cpp ]; then
+if [ ! -f src/vm.cpp ]; then
     cd ..
 fi
 mkdir -p .build
@@ -12,7 +12,7 @@ else
 fi
 if [ "${1:-}" != --no-build ]; then
     printf 'Building VM...\n'
-    clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ main.cpp vm.cpp -lc -o "$binary"
+    clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ src/main.cpp src/vm.cpp src/BasicCompiler.cpp -lc -o "$binary"
 fi
 
 check() {

@@ -8,7 +8,7 @@ The architecture deliberately favors simplicity over features: a small public in
 
 ## 1. Architecture
 
-The command-line application in `main.cpp` defines the boundary of this implementation. It brings together file access, compilation and execution.
+The command-line application in `src/main.cpp` defines the boundary of this implementation. It brings together file access, compilation and execution.
 
 ```text
                        main.cpp
@@ -56,10 +56,13 @@ The compiler does not execute programs. The native functions do not need a compi
 .
 |-- README.md
 |-- vm.txt
-|-- vm.h
-|-- vm.cpp
-|-- bytecode.h
-|-- main.cpp
+|-- src/
+|   |-- vm.h
+|   |-- vm.cpp
+|   |-- bytecode.h
+|   |-- BasicCompiler.h
+|   |-- BasicCompiler.cpp
+|   `-- main.cpp
 |-- build.sh
 |-- doc/
 |   |-- 0x0001_PRINT.txt
@@ -74,10 +77,12 @@ The compiler does not execute programs. The native functions do not need a compi
 ```
 
 - [vm.txt](vm.txt) is the authoritative architectural definition of the VM class and its usage.
-- [vm.h](vm.h) declares the public processor interface, opcode constants and native C functions.
-- [vm.cpp](vm.cpp) implements the processor and the current native system functions.
-- [bytecode.h](bytecode.h) contains shared internal bytecode definitions and UTF-8 validation.
-- [main.cpp](main.cpp) contains the BASIC compiler, file helpers, execution driver and command-line entry point.
+- [vm.h](src/vm.h) declares the public processor interface, opcode constants and native C functions.
+- [vm.cpp](src/vm.cpp) implements the processor and the current native system functions.
+- [bytecode.h](src/bytecode.h) contains shared internal bytecode definitions and UTF-8 validation.
+- [BasicCompiler.h](src/BasicCompiler.h) declares the BASIC compiler.
+- [BasicCompiler.cpp](src/BasicCompiler.cpp) implements source-to-bytecode compilation.
+- [main.cpp](src/main.cpp) contains file helpers, execution driver and command-line entry point.
 - `doc/` contains the individual opcode specifications.
 - `examples/` contains runnable BASIC programs.
 - `test/test.sh` checks the console output of those examples against their expected results.
@@ -177,7 +182,7 @@ For production callers that need to distinguish normal completion from an execut
 
 ### Direct execution example
 
-The following complete C++ program uses the processor without the BASIC compiler or command-line implementation. Link it with `vm.cpp`, not `main.cpp`.
+The following complete C++ program uses the processor without the BASIC compiler or command-line implementation. Link it with `src/vm.cpp`, not `src/main.cpp` (use `-I src` for the public header).
 
 ```cpp
 #include "vm.h"
@@ -365,7 +370,7 @@ Invalid opcodes, truncated instructions, invalid strings and invalid time argume
 
 The processor uses a shared static string-decoding buffer. It has no dynamic allocation of program storage and does not contain a per-instance string buffer. Processor state is independent per object, while native services and scratch storage are shared. Concurrent or reentrant execution is therefore not supported by the current implementation.
 
-## 8. BASIC compiler: main.cpp
+## 8. BASIC compiler: BasicCompiler.h / BasicCompiler.cpp
 
 `BasicCompiler` is a small, independent source-to-bytecode compiler. Its interface is:
 
@@ -445,7 +450,7 @@ There is no interactive command prompt in the current implementation. Command ex
 
 The implementation uses C++17 with the standard C library. It does not require the C++ standard library, exceptions, RTTI, dynamic allocation by the application, or external runtime libraries beyond the target's C runtime and execution environment.
 
-The build is intentionally small: compile `main.cpp` and `vm.cpp` together.
+The build is intentionally small: compile `src/main.cpp`, `src/vm.cpp` and `src/BasicCompiler.cpp` together.
 
 ### WebAssembly in a-Shell
 
@@ -533,7 +538,7 @@ Use the existing instructions as the reference for adding another operation. The
 1. Specify the new instruction in `doc/0xNNNN_NAME.txt`: identifier, arguments, native return type, behavior, expected output and exact bytecode.
 2. Declare the opcode constant and any corresponding native function in `vm.h`.
 3. Implement the native behavior and its instruction decoder in `vm.cpp`.
-4. Add BASIC syntax and bytecode generation to `BasicCompiler` in `main.cpp`.
+4. Add BASIC syntax and bytecode generation to `BasicCompiler` in `src/BasicCompiler.cpp`.
 5. Add a runnable program in `examples/`.
 6. Add its expected output to `test/test.sh`.
 7. Run the entire regression suite and verify the specified binary encoding.

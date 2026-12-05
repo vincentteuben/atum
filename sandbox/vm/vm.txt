@@ -1,54 +1,38 @@
-This is a VM for a very "abstracted" computer.
+# Virtual Machine
 
-# Datatypes
-STRING      A null terminated UTF-8 string (native interface)
-            Bytecode: UINT16 LE length followed by UTF-8 bytes.
+# Class definition
 
-# Op-codes
-Opcode    Name        Arguments        Description
-0x0000    RESERVED    None             Reserved; do not use
-0x0001    PRINT       STRING           Prints the first argument
-0x0002    TIME GET    None             Prints the virtual time (HH:MM)
-0x0003    TIME SET    STRING           Sets the virtual time (HH:MM)
-
-# 0x0001 PRINT
-  
-  Prints the first argument
-
-  Native call:
-  void print(const char* text);
-
-  Command example:
-  > PRINT "Hello World!"
-  ] Hello World!
-
-  Basic example:
-  10 PRINT "Hello World!"
-
-  C++ example:
-#include <Atum.h>
-
-void setup()
+class VM
 {
-    Atum::V1::Print("Hello World!");
+public:
+    VM();
+
+    bool load(const uint8_t* code, size_t size);
+
+    void reset();
+    void start();
+    void stop();
+
+    bool step();
+
+    bool isRunning() const;
+
+private:
+    const uint8_t* code;
+    size_t codeSize;
+    size_t pc;
+
+    bool running;
+};
+
+# C++ example
+
+VM vm;
+
+vm.load(bytecode, sizeof(bytecode));
+vm.start();
+
+while (vm.isRunning())
+{
+    vm.step();
 }
-
-# TIME
-
-  The clock starts at 00:00 for each VM invocation. TIME SET changes it
-  until the VM exits. No host clock access or automatic ticking yet.
-
-  See doc/0x0002_TIME_GET.txt and doc/0x0003_TIME_SET.txt for the
-  individual opcode specifications and test vectors.
-
-# TEST
-
-  From sandbox/vm:
-    sh test/test.sh
-
-  Native Linux:
-    VM_NATIVE=1 sh test/test.sh
-
-  Each example runs in a fresh VM. TIME SET's example includes TIME GET
-  to verify the change. The tests compare console text and check the
-  program exit status. The PRINT baseline is commit 8b16131.

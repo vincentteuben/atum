@@ -5,13 +5,15 @@ if [ ! -f vm.cpp ]; then
     cd ..
 fi
 mkdir -p .build
-printf 'Building VM...\n'
 if [ "${VM_NATIVE:-0}" = 1 ]; then
     binary=.build/vm
 else
     binary=.build/vm.wasm
 fi
-clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ vm.cpp -lc -o "$binary"
+if [ "${1:-}" != --no-build ]; then
+    printf 'Building VM...\n'
+    clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ main.cpp vm.cpp -lc -o "$binary"
+fi
 
 check() {
     printf 'TEST: %s\n' "$1"

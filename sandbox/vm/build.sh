@@ -8,12 +8,14 @@ if [ "${VM_NATIVE:-0}" = 1 ]; then
 else
     binary=.build/vm.wasm
 fi
-clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ vm.cpp -lc -o "$binary"
+printf 'Building VM...\n'
+clang -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti -nostdlib++ main.cpp vm.cpp -lc -o "$binary"
 if [ "${1:-}" = --build-only ]; then
     exit 0
 fi
+sh test/test.sh --no-build
 if [ "$#" -eq 0 ]; then
-    set -- examples/0x0001_PRINT.BAS
+    exit 0
 fi
 if [ "${VM_NATIVE:-0}" = 1 ]; then
     "$binary" "$@"

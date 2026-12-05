@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "bytecode.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -46,7 +47,7 @@ private:
     size_t source_size = 0;
     size_t capacity = 0;
     size_t code_size = 0;
-    char text[VM::MAX_STRING + 1] = {};
+    char text[bytecode::MAX_STRING + 1] = {};
 
     void emit_u16(uint16_t value);
     void skip_space(size_t& p, size_t end);
@@ -111,11 +112,11 @@ bool BasicCompiler::compile_line(size_t p, size_t end) {
             if (p == end || source[p] != '"') { closed = true; break; }
             ++p; // BASIC doubled quote.
         }
-        if (n == VM::MAX_STRING) return false;
+        if (n == bytecode::MAX_STRING) return false;
         text[n++] = static_cast<char>(c);
     }
     skip_space(p, end);
-    if (!closed || p != end || !VM::valid_utf8(text, n)) return false;
+    if (!closed || p != end || !bytecode::valid_utf8(text, n)) return false;
     if (capacity - code_size < 4 + n) return false;
     emit_u16(opcode);
     emit_u16(static_cast<uint16_t>(n));
@@ -149,15 +150,24 @@ bool BasicCompiler::compile(const uint8_t* input, size_t input_size,
     return true;
 }
 
+static bool run(const uint8_t* code, size_t size) {
+    VM vm;
+    if (!vm.load(code, size)) return false;
+    vm.start();
+    while (vm.isRunning()) {
+        if (!vm.step()) return false;
+    }
+    return true;
+}
+
 int main(int argc, char* argv[]) {
     static BasicCompiler compiler;
-    VM& vm = VM::instance();
     if (argc == 3 && strcmp(argv[1], "--bytecode") == 0)
-        return read_file(argv[2], code, code_size) && vm.execute(code, code_size) ? 0 : 1;
+        return read_file(argv[2], code, code_size) && run(code, code_size) ? 0 : 1;
     if (argc == 4 && strcmp(argv[1], "--compile") == 0)
         return read_file(argv[2], source, source_size) && compiler.compile(source, source_size, code, sizeof code, code_size) && write_file(argv[3], code, code_size) ? 0 : 1;
     if (argc == 2 && argv[1][0] != '-')
-        return read_file(argv[1], source, source_size) && compiler.compile(source, source_size, code, sizeof code, code_size) && vm.execute(code, code_size) ? 0 : 1;
+        return read_file(argv[1], source, source_size) && compiler.compile(source, source_size, code, sizeof code, code_size) && run(code, code_size) ? 0 : 1;
     fprintf(stderr, "Usage: vm <file.bas> | --compile <file.bas> <file.bin> | --bytecode <file.bin>\n");
     return 2;
 }

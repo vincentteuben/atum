@@ -32,21 +32,6 @@ constexpr uint16_t OP_TIME_SET = 0x0003;
 #endif
 
 #ifdef __cplusplus
-extern "C" {
-#endif
-
-// 0x0001 PRINT
-void print(const char* text);
-
-// 0x0002 TIME GET
-const char* time_get(void);
-
-// 0x0003 TIME SET
-bool time_set(const char* value);
-
-#ifdef __cplusplus
-}
-
 class VM
 {
 public:

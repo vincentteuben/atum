@@ -58,6 +58,7 @@ The compiler does not execute programs. The native functions do not need a compi
 |-- vm.txt
 |-- src/
 |   |-- vm.h
+|   |-- native_interface.h
 |   |-- vm.cpp
 |   |-- bytecode.h
 |   |-- BasicCompiler.h
@@ -77,7 +78,8 @@ The compiler does not execute programs. The native functions do not need a compi
 ```
 
 - [vm.txt](vm.txt) is the authoritative architectural definition of the VM class and its usage.
-- [vm.h](src/vm.h) declares the public processor interface, opcode constants and native C functions.
+- [vm.h](src/vm.h) declares the public processor interface and opcode constants.
+- [native_interface.h](src/native_interface.h) declares the native C functions.
 - [vm.cpp](src/vm.cpp) implements the processor and the current native system functions.
 - [bytecode.h](src/bytecode.h) contains shared internal bytecode definitions and UTF-8 validation.
 - [BasicCompiler.h](src/BasicCompiler.h) declares the BASIC compiler.
@@ -220,9 +222,9 @@ Hello World!
 
 The execution loop belongs to the caller, not to the VM. A future host can call `step()` from its own update loop or give a processor a bounded instruction budget. No such scheduler is required or implemented here. A single step may still take variable time because decoding and native service calls have their own costs.
 
-## 4. Public header: vm.h
+## 4. Public headers: vm.h and native_interface.h
 
-The header provides three distinct contracts:
+The public headers provide three distinct contracts:
 
 1. Opcode identifiers: the numeric instruction identifiers shared by compiler and processor.
 2. Native functions: the C-compatible system interface.
@@ -236,7 +238,7 @@ constexpr uint16_t OP_TIME_GET = 0x0002;
 constexpr uint16_t OP_TIME_SET = 0x0003;
 ```
 
-For C consumers, the header exposes the same values through typed macros. Native declarations have C linkage when included from C++:
+For C consumers, `vm.h` exposes the same values through typed macros. Native declarations live in `native_interface.h` and have C linkage when included from C++:
 
 ```c
 void print(const char* text);
@@ -247,7 +249,7 @@ bool time_set(const char* value);
 The VM class is exposed only to C++ consumers. The native API can be used without creating a VM object, for example:
 
 ```c
-#include "vm.h"
+#include "native_interface.h"
 
 void example(void)
 {
@@ -536,7 +538,7 @@ The three example regressions have passed on a physical iPad using a-Shell. The 
 Use the existing instructions as the reference for adding another operation. The aim is to make each addition a small, independently reviewable change.
 
 1. Specify the new instruction in `doc/0xNNNN_NAME.txt`: identifier, arguments, native return type, behavior, expected output and exact bytecode.
-2. Declare the opcode constant and any corresponding native function in `vm.h`.
+2. Declare the opcode constant in `vm.h` and any corresponding native function in `native_interface.h`.
 3. Implement the native behavior and its instruction decoder in `vm.cpp`.
 4. Add BASIC syntax and bytecode generation to `BasicCompiler` in `src/BasicCompiler.cpp`.
 5. Add a runnable program in `examples/`.

@@ -1,4 +1,5 @@
 #include "vm.h"
+#include "native_interface.h"
 #include "bytecode.h"
 
 #include <stdio.h>

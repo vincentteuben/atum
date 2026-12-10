@@ -14,19 +14,7 @@ details{text-align:left;margin-top:3px}summary{cursor:pointer;color:#b5ac99}pre{
 (()=>{
 const expected = __MANIFEST__;
 const mode = "INDEXEDDB / READ ONLY";
-const stage0Key = "stage0-v1";
-const raithKey = expected.key;
-__READ_CORE__
-async function byteArray(v,depth=0){
- if(v==null||depth>4)throw Error("Unsupported stored bytes");
- if(v instanceof ArrayBuffer)return new Uint8Array(v);
- if(ArrayBuffer.isView(v))return new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
- if(v instanceof Blob)return new Uint8Array(await v.arrayBuffer());
- if(Array.isArray(v)&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=255))return Uint8Array.from(v);
- if(typeof v==="object")for(const key of ["wasm","bytes","module","data","buffer","wasmBytes","binary","payload","value","blob"])if(v[key]!=null){try{return await byteArray(v[key],depth+1)}catch{}}
- throw Error("Unsupported stored bytes");
-}
-function fnv32(bytes){let h=2166136261;for(const x of bytes)h=Math.imul(h^x,16777619)>>>0;return h.toString(16).padStart(8,"0")}
+__BOOTSTRAP__
 const button=document.getElementById("boot"), status=document.getElementById("status"), magic=document.getElementById("magic"), c=document.getElementById("screen");
 const state=document.getElementById("state"),diagnostics=document.getElementById("diagnostics");
 document.getElementById("transport").textContent=mode;
@@ -38,24 +26,9 @@ button.onclick=async()=>{
  const t0=performance.now();
  try {
   if(typeof indexedDB==="undefined")throw Error("IndexedDB unavailable");
-  const atum=createCompatibleAtumStore(indexedDB,globalThis.crypto?.subtle);
-  const stage0=await byteArray(await atum.read(stage0Key));
-  const stageHash=fnv32(stage0);
-  const legacyStage=stage0.length===69&&stageHash==="21c0a7e3";
-  if(!legacyStage&&(stage0.length!==67||stageHash!=="c8023eeb"))throw Error("Stage 0 integrity mismatch");
-  const m0=await WebAssembly.compile(stage0);
-  if(WebAssembly.Module.imports(m0).length)throw Error("Stage 0 unexpected imports");
-  const i0=await WebAssembly.instantiate(m0,{});
-  const bootResult=(legacyStage?i0.exports.khepra_boot:i0.exports.atum_boot)();
-  if(bootResult!==0x1337)throw Error("Stage 0 contract mismatch");
-  magic.textContent="0x"+bootResult.toString(16);log("PASS | ATUM STAGE 0 | "+stage0.length+" B | "+Math.round(performance.now()-t0)+" ms");
-  if(legacyStage)log("COMPAT | legacy Stage 0 export");
-  log("LOADING RAITH...");
-  const {bytes,module}=await atum.load(raithKey,expected);
-  log("PASS | "+bytes.length+" WASM bytes | SHA-256 + FNV-1a");
-  log("PASS | RAITH COMPILE");
-  if(WebAssembly.Module.imports(module).length)throw Error("RAITH unexpected imports");
-  const {exports:e}=await WebAssembly.instantiate(module,{});log("PASS | RAITH INSTANTIATE");
+  const {bytes,instance,bootResult}=await atumBootModule(indexedDB,globalThis.crypto?.subtle,expected,log);
+  magic.textContent="0x"+bootResult.toString(16);
+  const e=instance.exports;
   for(const name of ["__wasm_call_ctors","llm_version","llm_width","llm_height","llm_crown","llm_pixels","llm_input","llm_input_capacity","llm_rasta_line","llm_bitmap_text","llm_vector_text","llm_keys","llm_key_state","llm_reset_input","llm_pointer","llm_contact_count","llm_contact"])if(typeof e[name]!=="function")throw Error("Missing export "+name);
   e.__wasm_call_ctors();
   if(e.llm_version()!==1||e.llm_width()!==800||e.llm_height()!==480||e.llm_input_capacity()!==1025||!(e.memory instanceof WebAssembly.Memory))throw Error("RAITH ABI mismatch");

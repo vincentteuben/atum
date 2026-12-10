@@ -14,8 +14,6 @@ details{text-align:left;margin-top:3px}summary{cursor:pointer;color:#b5ac99}pre{
 (()=>{
 const expected = {"schema":1,"abi":1,"kind":"crown","bytes":57806,"fnv1a32":"114625f6","sha256":"9e31f26e61179d6ad270f8850c05c87fc4dafc3813265c92d0f3478bfc9b85ec","gzipBase64Chars":42336,"upstreamBlob":"c8739e1d11f312a744a2a7e868380f8b85c09388","upstream":"https://github.com/vincentteuben/raith/blob/llm-dist/crown/raith-crown-mobile.html","key":"raith-v1"};
 const mode = "INDEXEDDB / READ ONLY";
-const stage0Key = "stage0-v1";
-const raithKey = expected.key;
 // ATUM module store: read-only API. No installation or network path.
 function createAtumStore(idb, subtle, DB="ATUM_BOOT"){
  const STORE="modules";
@@ -93,6 +91,30 @@ async function byteArray(v,depth=0){
  throw Error("Unsupported stored bytes");
 }
 function fnv32(bytes){let h=2166136261;for(const x of bytes)h=Math.imul(h^x,16777619)>>>0;return h.toString(16).padStart(8,"0")}
+// Target bootstrap API. No application, graphics, installation or network policy here.
+async function atumBootModule(idb,subtle,expected,log=()=>{}){
+ const t0=performance.now();
+ const atum=createCompatibleAtumStore(idb,subtle);
+ const stage0=await byteArray(await atum.read("stage0-v1"));
+ const stageHash=fnv32(stage0);
+ const legacyStage=stage0.length===69&&stageHash==="21c0a7e3";
+ if(!legacyStage&&(stage0.length!==67||stageHash!=="c8023eeb"))throw Error("Stage 0 integrity mismatch");
+ const m0=await WebAssembly.compile(stage0);
+ if(WebAssembly.Module.imports(m0).length)throw Error("Stage 0 unexpected imports");
+ const i0=await WebAssembly.instantiate(m0,{});
+ const bootResult=(legacyStage?i0.exports.khepra_boot:i0.exports.atum_boot)();
+ if(bootResult!==0x1337)throw Error("Stage 0 contract mismatch");
+ const stageMs=Math.round(performance.now()-t0);
+ log("PASS | ATUM STAGE 0 | "+stage0.length+" B | "+stageMs+" ms");
+ if(legacyStage)log("COMPAT | legacy Stage 0 export");
+ const {bytes,module}=await atum.load(expected.key,expected);
+ log("PASS | "+bytes.length+" WASM bytes | SHA-256 + FNV-1a");
+ log("PASS | MODULE COMPILE");
+ const instance=await WebAssembly.instantiate(module,{});
+ log("PASS | MODULE INSTANTIATE");
+ return {bytes,instance,bootResult,stageMs,legacyStage};
+}
+
 const button=document.getElementById("boot"), status=document.getElementById("status"), magic=document.getElementById("magic"), c=document.getElementById("screen");
 const state=document.getElementById("state"),diagnostics=document.getElementById("diagnostics");
 document.getElementById("transport").textContent=mode;
@@ -104,24 +126,9 @@ button.onclick=async()=>{
  const t0=performance.now();
  try {
   if(typeof indexedDB==="undefined")throw Error("IndexedDB unavailable");
-  const atum=createCompatibleAtumStore(indexedDB,globalThis.crypto?.subtle);
-  const stage0=await byteArray(await atum.read(stage0Key));
-  const stageHash=fnv32(stage0);
-  const legacyStage=stage0.length===69&&stageHash==="21c0a7e3";
-  if(!legacyStage&&(stage0.length!==67||stageHash!=="c8023eeb"))throw Error("Stage 0 integrity mismatch");
-  const m0=await WebAssembly.compile(stage0);
-  if(WebAssembly.Module.imports(m0).length)throw Error("Stage 0 unexpected imports");
-  const i0=await WebAssembly.instantiate(m0,{});
-  const bootResult=(legacyStage?i0.exports.khepra_boot:i0.exports.atum_boot)();
-  if(bootResult!==0x1337)throw Error("Stage 0 contract mismatch");
-  magic.textContent="0x"+bootResult.toString(16);log("PASS | ATUM STAGE 0 | "+stage0.length+" B | "+Math.round(performance.now()-t0)+" ms");
-  if(legacyStage)log("COMPAT | legacy Stage 0 export");
-  log("LOADING RAITH...");
-  const {bytes,module}=await atum.load(raithKey,expected);
-  log("PASS | "+bytes.length+" WASM bytes | SHA-256 + FNV-1a");
-  log("PASS | RAITH COMPILE");
-  if(WebAssembly.Module.imports(module).length)throw Error("RAITH unexpected imports");
-  const {exports:e}=await WebAssembly.instantiate(module,{});log("PASS | RAITH INSTANTIATE");
+  const {bytes,instance,bootResult}=await atumBootModule(indexedDB,globalThis.crypto?.subtle,expected,log);
+  magic.textContent="0x"+bootResult.toString(16);
+  const e=instance.exports;
   for(const name of ["__wasm_call_ctors","llm_version","llm_width","llm_height","llm_crown","llm_pixels","llm_input","llm_input_capacity","llm_rasta_line","llm_bitmap_text","llm_vector_text","llm_keys","llm_key_state","llm_reset_input","llm_pointer","llm_contact_count","llm_contact"])if(typeof e[name]!=="function")throw Error("Missing export "+name);
   e.__wasm_call_ctors();
   if(e.llm_version()!==1||e.llm_width()!==800||e.llm_height()!==480||e.llm_input_capacity()!==1025||!(e.memory instanceof WebAssembly.Memory))throw Error("RAITH ABI mismatch");

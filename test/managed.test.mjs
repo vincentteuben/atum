@@ -89,3 +89,5 @@ assert.equal(writes,1);
 console.log("PASS | verified explicit install, readback, idempotency, fresh read-only context and unchanged stage 0");
 
 const compat=await run({legacy:true});assert.match(compat.nodes.status.textContent,/REAL KEHMRA FIRST FRAME/);assert.match(compat.nodes.status.textContent,/COMPAT \| legacy Stage 0 export/);assert.ok(compat.calls.includes("KHEPRA_BOOT/modules"));assert.equal(compat.draws.length,1);
+
+assert.ok(read("storage/bootstrap.js").startsWith(read("storage/read.js")),"bootstrap storage reader drift");

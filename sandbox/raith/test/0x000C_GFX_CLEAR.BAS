@@ -1,1 +1,0 @@
-10 GFX CLEAR RED

@@ -1,4 +1,1 @@
-.pio/
-.vscode/
-__pycache__/
-compile_commands.json
+dist/

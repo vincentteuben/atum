@@ -1,307 +1,94 @@
+<p align="center"><img src="design/atum.svg" width="220" alt="ATUM eye of awakening"></p>
+
 # ATUM
 
-**One Computer. Any Hardware.**
+**Universal WebAssembly bootstrap loader for LLM execution environments.**
 
-ATUM is a portable virtual computer platform for developing games, graphical applications and system tools in C++. It defines a small, consistent computer architecture independent of the underlying processor, operating system or physical device.
+*From nothing into existence.*
 
-ATUM brings together the technology and experience of five earlier projects: PocketOS (kernel, GUI, animation and runtime), KEHMRA (2D vector graphics and fonts), FENIX (software 3D rendering), RAITH (WebAssembly and games), and PTAH (GUI architecture).
+ATUM isolates the transport and boot problem from RAITH, RASTA, KEHMRA and PocketOS. Stage 0 has one contract: execute a real WASM function and observe `0x1337`.
 
-> **Status:** ATUM v0.0.5: Snake is the default registered application. KEHMRA is vendored; the freestanding WASM integration includes a bounded scratch allocator. The previous clock and touch demos remain available. Native targets and simulator configuration GUI remain planned.
+```c
+uint16_t atum_boot(void) { return 0x1337; }
+```
+
+## Build and test
+
+Requires Clang with the wasm32 target, wasm-ld and Node.js (no Emscripten or npm dependencies).
+
+```sh
+bash build.sh
+node test/boot.test.mjs
+```
+
+Open `dist/atum.html` in a browser, or use the checked-in [stage-0 demo](demo/atum.html) or the [LLM instructions](llms.txt). Click BOOT ATUM. Success is shown only after the actual exported function returns the expected value. The generated page contains the compiler-produced bytes, not a simulated result.
 
 ## Architecture
 
-```text
-Applications / Games
-        |
-Application SDK (app.h)
-        |
-ATUM OS / Application Manager / Service Port
-        |
-KEHMRA / FENIX / GUI / Animation / Audio
-        |
-Virtual Computer HAL
-        |
-BIOS / Hardware Configuration
-        |
-SDL3 / Bare WASM / ESP32
-```
+Host -> transport adapter -> WASM compile -> instantiate -> boot contract -> future kernel handoff.
 
-| Layer | Responsibility |
+The original Stage 0 demo uses inline byte transport: no network requests, storage, canvas, installer, or RAITH dependencies. Host support must be measured, not inferred from the host name.
+
+| Host | Status |
 | --- | --- |
-| Applications | Portable C++ applications, without a platform-specific `main()` |
-| SDK | A single `app.h` entry point, application lifecycle and high-level APIs |
-| OS | Application registration, scheduling, events, system services and diagnostics |
-| Engines | Independent 2D and 3D rendering, GUI, animation and audio mixing |
-| HAL | Small, hardware-independent interfaces with explicit data formats and ownership |
-| BIOS | Boot configuration, available memory, display resolution, capabilities and platform drivers |
-| Backend | Physical hardware or a configurable virtual computer |
+| Node.js | Local real WASM execution verified |
+| Browser | Demo provided; device test pending |
+| ChatGPT Android (fresh chat; pre-rename) | Stage 0 PASS, user screenshot 2026-12-10 |
+| ChatGPT iPad (pre-rename) | Persistent Stage 0 PASS (separate chat; 51 / 9 / 5 ms) |
+| Claude / Gemini | Pending |
 
-The core is designed for freestanding C++17. Platform-specific dependencies remain in the backends. Long-running operations must not block the OS update cycle.
+The checked-in demo uses a 67-byte compiler output; different Clang versions may emit different valid bytes. Future work: transport negotiation, size sweeps, integrity verification, optional storage and generic kernel handoff. No claim of cross-host persistence or universal execution until verified.
 
-### Minimal Gaming Computer
+## Stage 1 — RAITH crown
 
-| Interface | Data / functionality |
-| --- | --- |
-| `display.h` | Configurable widescreen RGB565 framebuffer |
-| `touch.h` | Multitouch contact IDs, coordinates and states |
-| `mouse.h` | Pointer coordinates, buttons and scroll |
-| `keyboard.h` | Key events, modifiers and text input |
-| `speaker.h` | 44.1 kHz signed 16-bit stereo PCM stream |
-| `timer.h` | Monotonic time |
-| `clock.h` | Calendar date and time, second resolution |
-| `filesystem.h` | CRUD storage using paths and byte buffers |
-| `random.h` | Random numbers |
-| `system.h` | System lifecycle and hardware capabilities |
+Exact upstream RAITH crown WASM, 57,806 bytes, compressed to 31,752 bytes (42,336 Base64 characters). Provenance and checksums are in [payload/manifest.json](payload/manifest.json). Stage 0 executes first, followed by transport, decompression, SHA-256/FNV-1a, compilation, zero imports, ABI verification and actual KEHMRA first frame. No IndexedDB or alternative renderer.
 
-Subsystems are configurable and may be absent. A display-only or display-and-touch computer is a valid configuration. HTTP, sensors, camera and microphone can be added later without changing the core application model.
-
-### Targets
-
-| Target | Backend |
-| --- | --- |
-| Windows / Linux | SDL3 |
-| macOS | SDL3 (planned additional desktop target) |
-| iPad / browser | Bare Clang WebAssembly, with a minimal JavaScript hardware bridge; no Emscripten |
-| M5Stack Tab5 | ESP32-P4, 1280 × 720 RGB565, multitouch (reference hardware) |
-| M5Stack Cardputer | ESP32-S3, 240 × 135, keyboard (minimum hardware profile) |
+- [Inline demo](demo/raith-inline.html): no network, embedded original gzip payload; requires faithful large interactive HTML handoff.
+- [Network demo](demo/raith-network.html): compact HTML, explicit click fetches the public Base64 payload from this repository; requires host network permission. No automatic fallback; transport failures are reported honestly.
 
-The same C++ application source is compiled for each target. A future version may add a portable application bytecode format and OS VM, allowing applications to be loaded and executed without recompilation.
+Run `node tools/render-stage1.mjs && node test/stage1.test.mjs` to reproduce and verify both. CI checks the real WASM crown framebuffer; browser/LLM host execution is a separate manual test. SHA-256 capability is required for Stage 1. No persistence or RAITH repository changes yet.
 
-### Simulator and BIOS
+## Stage 1.1 — Transport Lab
 
-The desktop and browser simulators provide a configurable virtual motherboard. They start the selected application and expose a full-screen configuration screen through ESC (or an alternative browser control). Configure RAM, resolution, input devices, clock, audio and storage; select an application; press **RUN**.
+[Transport Lab](transport/README.md) isolates real byte handoff from local WASM execution with 13 sizes, indexed chunked and single-block inline fixtures, a separate local control and exact-byte verification. Android observations are recorded; no transport limit is assumed. RAITH remains unchanged.
 
-The simulator supplies the same BIOS configuration contract as physical hardware. Desktop file selection uses SDL3's native file dialogs; the browser uses a file picker and drag and drop. Initially, applications are statically registered; loading portable application binaries is a later VM milestone.
+## Stage 1.2 — persistent boot
 
-### Command (formerly service port)
+[Persistent ATUM + RAITH crown](demo/raith-persistent.html) automatically reads the existing 67-byte Stage 0 record and the pinned 57,806-byte RAITH installation from their respective IndexedDB databases, using read-only transactions. It validates Stage 0 FNV-1a and actual return 0x1337, then validates RAITH manifest, SHA-256/FNV-1a, zero imports and ABI before presenting the real KEHMRA framebuffer. No binary payload in the template, fetch, installation or writes. Missing records fail closed. Existing inline and network demos are unchanged. The JavaScript loader orchestrates the chain; Stage 0 WASM does not itself access IndexedDB.
 
-The current kernel exposes a synchronous, transport-independent command.exec(line) API. The browser bridge exposes window.atum.exec(line). Press ESC on a hardware keyboard to open a native command prompt. The planned RX/TX console, USB and authenticated/encrypted remote transports will use the same API. BASIC is planned, not implemented.
+Observed 2026-12-10: Stage 0 alone booted from persistent storage in a separate ChatGPT iPad conversation, returning 4919 three times (51, 9, 5 ms; user screenshots). Combined RAITH boot and app restart persistence remain unverified on the real host. CI exercises a mock IndexedDB and real WASM, not browser persistence. Run `node test/persistent.test.mjs`.
 
-```text
-> PING
-PONG
-> VERSION
-ATUM 0.0.5
-```
+## Stage 1.3 — ATUM Module Manager
 
-The service port is independent of the foreground application and is used for diagnostics, automated black-box testing and remote control. Recovery from a hung application requires additional scheduling or watchdog support.
+ATUM owns the module store `ATUM_BOOT / modules`. Existing `stage0-v1` is preserved, and the pinned RAITH Crown Micro is installed under `raith-v1` (57,806 bytes). Stage 1.2's two-database iPad test returned 0x1337 for Stage 0 but reported RAITH_GPU missing; this does not prove deletion or cross-host availability. Stage 1.3 no longer depends on RAITH_GPU.
 
-## Hello World (application SDK)
+- [Inline installer](demo/raith-install-inline.html): exact gzip Base64, offline, one explicit INSTALL RAITH click; large handoff.
+- [File installer](demo/raith-install-file.html): choose original raith.wasm, then explicitly click INSTALL RAITH; no network from the app.
+- [Network installer](demo/raith-install-network.html): explicit click downloads only the pinned public payload; no fallback.
+- [Managed crown launcher](demo/raith-managed.html): automatic read-only Stage 0 then RAITH boot, no embedded WASM, fetch or installation. Requires both records in the same accessible host storage context.
 
-Applications include only `app.h`, derive from `Application` and register themselves using `APP_REGISTER`. The OS owns the update cycle. Optional lifecycle callbacks are `setup()`, `loop()`, `cleanup()`, `pause()`, `resume()` and `event(const Event&)`.
+The host-side API separates storage/read.js (read/exists/list/load/verify) from storage/install.js and write-core.js (install). Manifests include a versioned key, schema, ABI, kind, byte count, SHA-256 and FNV-1a. exists reports presence only; list returns keys; load requires a pinned expected manifest and verifies bytes and zero imports. install verifies before opening storage, optionally validates ABI (required for the RAITH installer), atomically adds without overwriting existing modules, then verifies readback. A different or corrupt record at the same key fails closed; use a new versioned key for upgrades. No storage boundary bypass or automatic transport switching. Stage 0 continues using its original validated legacy record; on a fresh host it must first be provisioned separately. CI mocks storage and uses genuine WASM; real-host managed installation and fresh-chat boot remain unverified.
 
-### Console application (planned)
+Generate demos with `node tools/render-managed.mjs`, then run `node test/managed.test.mjs`.
 
-```cpp
-#include "app.h"
+## Stage 1.4 — resumable chunk transport
 
-class HelloWorld : public Application
-{
-public:
-    void setup() override
-    {
-        console_print("Hello World!\n");
-    }
-};
+On the iPad, Stage 1.3 Stage 0 boot succeeded in 3 ms, but the assistant reported inability to hand off the 42,336-character inline payload; no RAITH installation took place. This is not a measured hard host size limit.
 
-APP_REGISTER("hello", HelloWorld);
-```
+[Compact chunk collector](demo/raith-install-chunked.html) has no embedded payload and does not fetch. Use the exact [transfer manifest](transport/modules/raith-v1/manifest.json) and numbered packets in that directory (zero-based 000–041). Paste one packet JSON object, an array of packets, or the complete original [gzip Base64](payload/raith-crown.gzip.b64) into the collector. Click VERIFY & SAVE PACKETS to stage the verified data. Progress is read-only on opening; explicit save is atomic, duplicate-safe and resumable within the same accessible IndexedDB storage context. Once all 42 packets are present, explicitly click INSTALL VERIFIED MODULE. Full WASM SHA-256, FNV-1a, zero imports, RAITH ABI and readback must pass before reporting installation. No automatic fallback or installation. Staging is retained for retry, under a separate transfer-prefixed key in ATUM_BOOT/modules; stage0-v1 and installed module records are not modified by packet staging. The existing managed launcher is unchanged.
 
-### Graphical application (planned)
+Each fragment has a pinned index, length and FNV-1a; this is a corruption check, not a cryptographic signature. Final SHA-256 is mandatory. The same collector protocol can be used for other modules. Generate packets directly from a producer's raw WASM using `node tools/render-chunks.mjs <wasm> <key> <kind> <abi> <output-dir>`; RAITH itself remains unaware of transport. Without arguments the generator reproduces the pinned RAITH fixture and collector. For another module, use its trusted manifest and appropriate ABI validation in the host app. Run `node test/chunks.test.mjs` after generation. Mock storage CI does not establish real host acceptance.
 
-```cpp
-#include "app.h"
+For the lowest-click alternative, the existing explicit [network installer](demo/raith-install-network.html) may be tested if host network access is supported. Never switch silently. The collector's paste input is a normal user-driven route, not a workaround for host access controls.
 
-class HelloGraphics : public Application
-{
-public:
-    void setup() override
-    {
-        gfx.clear(WHITE);
-        gfx.text("Hello World!", CENTER, CENTER);
-    }
-};
+## Stage 1.5 — framebuffer-first UX
 
-APP_REGISTER("hello_gfx", HelloGraphics);
-```
+User-observed iPad acceptance on 2026-12-10: Stage 1.4 manual paste installation succeeded; a separate managed crown launch returned 0x1337, showed RAITH RUNNING and part of the actual crown. Full framebuffer was clipped by the host viewport. No first-frame timing was visible in the screenshot. Stage 1.5 keeps the same installed `raith-v1` and managed launcher URL, moves the framebuffer first, caps its display size to 533×320 CSS pixels and fits it to the viewport where supported, hides the retry button after successful boot, and collapses diagnostics. Failures reopen diagnostics and show retry. The native 800×480 RGB565 renderer and verification are unchanged. Real host layout remains to be tested.
 
-The graphical example uses the default handwritten font at normal size and centers black text on a white display. Font metrics and framebuffer presentation are handled by the framework.
+The chunk collector adds explicitly clicked clipboard import (only when supported), a local Base64/JSON text file picker, and a combined explicit verify/save/install button (installs only when all packets are present). Import alone never writes storage. Existing manual paste and separate buttons remain available. No network, clipboard read on mount, or automatic installation. Clipboard/file support depends on host permissions; no silent fallback. The previously installed iPad needs no new installation.
 
-### Touch application (implemented)
+## ATUM rename and installed-runtime compatibility
 
-```cpp
-#include "app.h"
+ATUM is the successor to KHEPRA (source revision 00625987a551027c4c3da5461b81c23d32a62a82). The canonical database is ATUM_BOOT / modules and the new 67-byte Stage 0 exports atum_boot(). The managed launcher reads the canonical records first, then only missing records from the same accessible legacy KHEPRA_BOOT / modules database. It recognizes the exact historical 69-byte khepra_boot() module by length and FNV-1a, calls that legacy export, and still requires 0x1337. RAITH bytes and manifest are unchanged. No writes or migration during normal boot, and no cross-origin or host-boundary access. New installations write ATUM_BOOT. Prior iPad acceptance (19 ms, full crown) was measured before the rename; ATUM itself needs fresh-host acceptance.
 
-class HelloTouch : public Application
-{
-    unsigned revision = 0;
-
-    void draw(int x, int y)
-    {
-        gfx.clear(WHITE);
-        gfx.fill_rect(x - 32, y - 32, 64, 64, BLACK);
-    }
-
-public:
-    void setup() override
-    {
-        revision = touch.revision();
-        draw(display.width() / 2, display.height() / 2);
-    }
-
-    void loop() override
-    {
-        if (revision == touch.revision()) return;
-        revision = touch.revision();
-        draw(touch.x(), touch.y());
-    }
-};
-
-APP_REGISTER("hello_touch", HelloTouch);
-```
-
-The square is a registered C++ application. It redraws only when the touch position changes, including a complete press/release between two OS ticks. The current touch HAL tracks one contact; the future multitouch API will extend this contract.
-
-## Current demo: Snake
-
-`src/apps/snake.cpp` is the default app. Tap to start; swipe in a direction or tap relative to the head to steer. Wall or self collision stops the snake; tap again to reset, then tap or swipe to start. No score, labels or menus. Eating red fruit grows the snake and plays a short 196 Hz PCM tone. The clock continues ticking silently when Snake is active.
-
-All game geometry is authored as KEHMRA v1.0 bytecode through `vector_gfx` (`src/gfx/kehmra_canvas.*`); the upstream engine snapshot, including the built-in font, is in `src/gfx/kehmra/` (commit 29903e60362e67287ca9d763c09ee948f3a80a41). The adapter composites ARGB8888 into the existing RGB565 framebuffer. No changes to the JavaScript display/touch/audio bridge. The WASM-only compatibility layer in `tools/wasm-libc/` and `kehmra_runtime.cpp` supplies the renderer's required memory, sorting and geometry math functions. Its 512 KiB frame scratch arena is reset before each synchronous VM execution; it is not a general OS heap or full libc. The math implementation is scoped to the renderer's finite geometry use. The standalone build is still bare Clang, no WASI/Emscripten.
-
-The game uses `timer.now()` for monotonic timing, independent of CLOCK SET, and `speaker.tone(hz)` for PCM. Use ESC / `APP START clock_demo` or `APP START hello_touch` to switch demos; `APP START snake` restarts Snake.
-
-## Clock demo
-
-Select `clock_demo` using `APP START clock_demo`. It fills the 1280 x 720 RGB565 display with a large black seven-segment HH:MM:SS clock on white. Tap or drag to leave a red dot at the last contact position. The clock initializes from the host's local calendar time, then advances from elapsed monotonic host milliseconds; manual clock settings remain independent of host time. It does not yet implement time zones, DST or persistent RTC storage.
-
-Each elapsed second triggers a short G4 (~392 Hz) tone. C++ generates signed PCM16 mono samples at 44.1 kHz; JavaScript only presents the buffer via WebAudio. Tap the canvas once to enable audio (browser autoplay policy). Missed tones while suspended are not replayed as a burst.
-
-The display is the only HTML element. Press ESC with a keyboard for a native command prompt, or use `window.atum.exec("CLOCK GET")` from JavaScript. No simulator configuration screen yet.
-
-```text
-PING
-VERSION
-HELP
-CLOCK GET
-CLOCK SET 2027-01-02 01:02:03
-DATE GET
-DATE SET 2027-01-02
-TIME GET
-TIME SET 23:59:59
-APP START hello_touch
-APP START clock_demo
-```
-
-Dates use YYYY-MM-DD and time HH:MM:SS. Invalid calendar dates and out-of-range times return errors rather than silently clamping. The temporary clock, speaker and command modules live in `src/hal/clock.*`, `src/hal/speaker.*` and `src/services/command.*`. BIOS enables display, touch, clock and audio. The speaker mailbox is intentionally not a general PCM streaming driver yet.
-
-## Build and run
-
-### iPad / a-Shell
-
-Pull the latest changes in Working Copy, open the repository in a-Shell and run from the project root:
-
-```sh
-sh build.sh
-```
-
-Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) in the browser. The script compiles the C++ source, copies the HTML hardware bridge and starts the local HTTP server. Press Ctrl+C to stop it. Keep a-Shell active or side-by-side if iPadOS suspends the server.
-
-The script requires Python 3 and Clang++ with a WebAssembly linker, already available in the tested a-Shell workflow. No PlatformIO, Emscripten or WASI is required. If port 8080 is occupied, stop the old server or run `sh build.sh --port 8081`.
-
-### Desktop / PlatformIO
-
-Install PlatformIO Core and LLVM Clang with `wasm-ld`. Ensure `clang++` is on PATH, or set `ATUM_CLANGXX` to its full path. On macOS, use an LLVM build that supports the WebAssembly target and linker.
-
-```sh
-git clone https://github.com/vincentteuben/atum.git
-cd atum
-pio run
-pio run -t run
-```
-
-The default `wasm` environment builds the same artifacts and the run target serves them on a free loopback port and opens the default browser. Alternatively, use `sh build.sh` and open the URL manually. The PlatformIO integration is not yet end-to-end verified.
-
-### Previous POC: display + touch
-
-Select the original demo with `APP START hello_touch`. The screen contains only a canvas, backed by a 1280 × 720 RGB565 framebuffer (1,843,200 bytes) in WASM memory. A black 64 × 64 square starts in the center of the white display. Touch or click anywhere on the canvas to move it, drag to move it continuously, and release to leave it at its last position. The first active contact owns the drag; additional contacts are ignored for now. Rectangles are clipped at display edges.
-
-```text
-Browser pointer events
-        |
-touch_set(id, x, y, state)
-        |
-Touch HAL -> OS event / loop
-        |
-HelloTouch -> gfx.clear() / gfx.fill_rect()
-        |
-RGB565 framebuffer in WASM memory
-        |
-JavaScript RGB565 -> RGBA conversion
-        |
-HTML canvas
-```
-
-JavaScript handles pointer events, coordinate scaling, the browser frame loop and pixel presentation only. All drawing and application state live in C++. The canvas preserves the 16:9 aspect ratio. A new framebuffer is presented only when the C++ update reports a change.
-
-The temporary browser-facing ABI is:
-
-| Export | Purpose |
-| --- | --- |
-| `__wasm_call_ctors()`, `os_boot()` | Initialize static app registration, then boot BIOS and start the registered app |
-| `display_width()`, `display_height()` | Display dimensions |
-| `display_framebuffer()` | Address of the RGB565 pixel buffer in WASM linear memory |
-| `touch_set(id, x, y, state)` | Input event: UP=0, DOWN=1, MOVE=2, CANCEL=3 |
-| `os_update()` | Update the demo; returns 1 when a new frame is ready |
-
-The original touch and clock demos use the minimal graphics routines. Snake uses the vendored KEHMRA graphics VM. PocketOS is not integrated yet. The OS owns one foreground application and invokes its six optional lifecycle callbacks. The current event type carries touch events only; event dispatch is synchronous on the host thread. Application instances have static lifetime and use no dynamic allocation. The browser explicitly calls the WASM constructors exactly once before boot.
-
-### Source layout
-
-```text
-src/
-├── main.cpp              # WASM entry point, BIOS configuration
-├── bios/
-│   └── bios.h            # Hardware configuration and boot binding
-├── hal/
-│   ├── display.h/.cpp    # RGB565 framebuffer and dirty tracking
-│   └── touch.h/.cpp      # Single-contact input state
-├── os/
-│   ├── app.h            # Application, Event, APP_REGISTER
-│   └── os.h/.cpp        # Registry, lifecycle and update
-├── gfx/
-│   └── gfx.h/.cpp       # Minimal clipped rectangle rendering
-└── apps/
-    └── hello_touch.cpp  # First registered application
-targets/wasm/index.html
-tools/wasm.py
-tools/platform-wasm/
-test/wasm_touch.mjs
-platformio.ini
-build.sh
-```
-
-Build output: `.pio/build/wasm/atum.wasm` and `index.html`. The build script discovers all C++ sources under `src/`.
-
-### Regression test
-
-With Node.js installed on a development machine:
-
-```sh
-python3 tools/wasm.py build
-node test/wasm_touch.mjs
-node test/wasm_clock.mjs
-node test/wasm_snake.mjs
-```
-
-The test checks zero imports, boot and static registration, exact RGB565 pixel counts, drag, release, contact ownership, cancellation, edge clipping, fast taps and dirty-frame behavior. The refactored binary was tested with Clang and Node.js; the new browser startup path still needs an iPad acceptance test.
-
-### Next milestones
-
-1. Extend Command with a transport-independent RX/TX stream, remote authentication and BASIC.
-2. Expand BIOS configuration and move platform-specific entry points into their target directories.
-3. Implement the configurable simulator screen (ESC, settings, application selection, RUN) and actual multitouch.
-4. Add SDL3 desktop and ESP32 backends; validate the same reference applications across targets.
-5. Extend KEHMRA integration, then integrate the PocketOS GUI and animation engine, FENIX and PCM audio incrementally. Add storage, clock and other services as needed.
-6. Implement the console and graphical Hello World SDK examples and design the versioned portable application format and OS VM once the native SDK contract is proven.
-
-The native PlatformIO environments, full BIOS driver ABI and remaining SDK interfaces are not yet implemented. The immediate goal is a small, tested vertical slice, not a full OS.
+For new installations, explicitly open [ATUM Stage 0 installer](demo/atum-install.html) and click INSTALL ATUM STAGE 0. Existing legacy users can launch without reinstalling. The explicit installer verifies the canonical module and adds the record without replacing an existing record.

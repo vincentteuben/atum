@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ATUM | RAITH Stage 1</title>
+<style>body{margin:0;background:#090b0e;color:#c6a45e;font:14px monospace}main{max-width:800px;margin:auto;padding:16px;text-align:center}svg{width:130px}h1{letter-spacing:.35em}button{font:inherit;padding:15px;width:100%;border:1px solid #c6a45e;background:#18150e;color:#c6a45e;border-radius:6px;cursor:pointer}pre{text-align:left;white-space:pre-wrap;color:#b5ac99;overflow-wrap:anywhere}canvas{width:100%;height:auto;touch-action:none;display:none;background:white}#magic{font-size:28px;color:#86efac;margin:12px}</style></head>
+<body><main><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 145" role="img" aria-labelledby="title">
+<title id="title">ATUM — eye of awakening</title>
+<g fill="none" stroke="#c6a45e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M150 8 L222 130 L78 130 Z"/>
+<path d="M103 89 Q150 45 197 89 Q150 133 103 89Z"/>
+<circle cx="150" cy="89" r="20"/>
+<circle cx="150" cy="89" r="8" fill="#c6a45e"/>
+<path d="M76.70 62.32 L65.43 58.22"/>
+<path d="M85.34 45.38 L75.39 38.67"/>
+<path d="M97.81 31.03 L89.78 22.12"/>
+<path d="M113.38 20.13 L107.75 9.53"/>
+<path d="M131.13 13.32 L128.23 1.67"/>
+<path d="M150.00 11.00 L150.00 -1.00"/>
+<path d="M168.87 13.32 L171.77 1.67"/>
+<path d="M186.62 20.13 L192.25 9.53"/>
+<path d="M202.19 31.03 L210.22 22.12"/>
+<path d="M214.66 45.38 L224.61 38.67"/>
+<path d="M223.30 62.32 L234.57 58.22"/>
+</g></svg>
+<h1>ATUM</h1><p>STAGE 1 · RAITH / KEHMRA CROWN</p><p id="transport"></p><button id="boot">BOOT ATUM + RAITH</button><div id="magic"></div><canvas id="screen" width="800" height="480" tabindex="0"></canvas><pre id="status" role="status">WAITING FOR BOOT</pre></main>
+<script>
+(()=>{
+const stage0 = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,5,3,1,0,2,6,8,1,127,1,65,128,136,4,11,7,22,2,6,109,101,109,111,114,121,2,0,9,97,116,117,109,95,98,111,111,116,0,0,10,7,1,5,0,65,183,38,11]);
+const expected = {"schema":1,"abi":1,"kind":"crown","bytes":57806,"fnv1a32":"114625f6","sha256":"9e31f26e61179d6ad270f8850c05c87fc4dafc3813265c92d0f3478bfc9b85ec","gzipBase64Chars":42336,"upstreamBlob":"c8739e1d11f312a744a2a7e868380f8b85c09388","upstream":"https://github.com/vincentteuben/raith/blob/llm-dist/crown/raith-crown-mobile.html"};
+const inline = null;
+const url = "https://raw.githubusercontent.com/vincentteuben/atum/main/payload/raith-crown.gzip.b64";
+const mode = inline===null?"HTTPS / GZIP BASE64":"INLINE / GZIP BASE64";
+const button=document.getElementById("boot"), status=document.getElementById("status"), magic=document.getElementById("magic"), c=document.getElementById("screen");
+document.getElementById("transport").textContent=mode;
+let running=false, raf=0;
+button.onclick=async()=>{
+ if(running)return;running=true;button.disabled=true;magic.textContent="";c.style.display="none";
+ const lines=["TRANSPORT: "+mode]; const log=s=>{lines.push(s);status.textContent=lines.join("\n")};
+ const fail=e=>{cancelAnimationFrame(raf);running=false;button.disabled=false;button.textContent="RETRY BOOT";log("FAIL | "+String(e))};
+ const t0=performance.now();
+ try {
+  const m0=await WebAssembly.compile(stage0);
+  if(WebAssembly.Module.imports(m0).length)throw Error("Stage 0 unexpected imports");
+  const i0=await WebAssembly.instantiate(m0,{});
+  if(i0.exports.atum_boot()!==0x1337)throw Error("Stage 0 contract mismatch");
+  magic.textContent="0x1337";log("PASS | ATUM STAGE 0");
+  log("LOADING RAITH...");
+  let encoded=inline;
+  if(encoded===null){
+   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+   try{const response=await fetch(url,{signal:controller.signal,credentials:"omit",cache:"no-store"});
+    if(!response.ok)throw Error("HTTP "+response.status);encoded=(await response.text()).trim();
+   }finally{clearTimeout(timer)}
+  }
+  if(encoded.length!==expected.gzipBase64Chars)throw Error("Transport length mismatch: "+encoded.length);
+  const packed=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0));
+  log("PASS | TRANSPORT "+packed.length+" gzip bytes");
+  if(typeof DecompressionStream!=="function")throw Error("GZIP decompression unavailable");
+  const bytes=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  let hash=2166136261;for(const x of bytes)hash=Math.imul(hash^x,16777619)>>>0;
+  if(bytes.length!==expected.bytes||hash.toString(16).padStart(8,"0")!==expected.fnv1a32)throw Error("RAITH integrity mismatch");
+  if(!globalThis.crypto?.subtle)throw Error("SHA-256 unavailable; cannot verify RAITH");
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  if(digest!==expected.sha256)throw Error("SHA-256 mismatch");
+  log("PASS | "+bytes.length+" WASM bytes | SHA-256 + FNV-1a");
+  const module=await WebAssembly.compile(bytes);log("PASS | RAITH COMPILE");
+  if(WebAssembly.Module.imports(module).length)throw Error("RAITH unexpected imports");
+  const {exports:e}=await WebAssembly.instantiate(module,{});log("PASS | RAITH INSTANTIATE");
+  for(const name of ["__wasm_call_ctors","llm_version","llm_width","llm_height","llm_crown","llm_pixels","llm_input","llm_input_capacity","llm_rasta_line","llm_bitmap_text","llm_vector_text","llm_keys","llm_key_state","llm_reset_input","llm_pointer","llm_contact_count","llm_contact"])if(typeof e[name]!=="function")throw Error("Missing export "+name);
+  e.__wasm_call_ctors();
+  if(e.llm_version()!==1||e.llm_width()!==800||e.llm_height()!==480||e.llm_input_capacity()!==1025||!(e.memory instanceof WebAssembly.Memory))throw Error("RAITH ABI mismatch");
+  log("PASS | RAITH ABI 1 | IMPORTS 0");
+  const w=e.llm_width(),h=e.llm_height(),ctx=c.getContext("2d",{alpha:false});
+  if(!ctx)throw Error("Canvas unavailable");
+  c.width=w;c.height=h;const img=ctx.createImageData(w,h);
+  let keys=0,x=0,y=0,t=0,last=performance.now(),first=true;
+  const km={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8};
+  c.onkeydown=ev=>{if(km[ev.key]){ev.preventDefault();keys|=km[ev.key];e.llm_keys(keys)}};
+  c.onkeyup=ev=>{keys&=~(km[ev.key]||0);e.llm_keys(keys)};
+  c.onblur=()=>{keys=0;e.llm_reset_input()};
+  function pointer(ev,d){const r=c.getBoundingClientRect();if(r.width&&r.height)e.llm_pointer(ev.pointerId,Math.round((ev.clientX-r.left)*w/r.width),Math.round((ev.clientY-r.top)*h/r.height),d)}
+  c.onpointerdown=ev=>{c.focus();c.setPointerCapture(ev.pointerId);pointer(ev,1)};
+  c.onpointermove=ev=>{if(c.hasPointerCapture(ev.pointerId))pointer(ev,1)};
+  c.onpointerup=c.onpointercancel=c.onlostpointercapture=ev=>pointer(ev,0);
+  const clamp=(v,n)=>Math.max(-n,Math.min(n,v));
+  function frame(now){try{
+   const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;t+=dt;
+   const k=e.llm_key_state();x=clamp(x+((k&2?1:0)-(k&1?1:0))*60*dt,120);y=clamp(y+((k&8?1:0)-(k&4?1:0))*60*dt,70);
+   if(e.llm_contact_count()){x=clamp(e.llm_contact(0,1)-400,120);y=clamp(e.llm_contact(0,2)-240,70)}
+   if(e.llm_crown(x+24*Math.sin(t*.7),y+12*Math.sin(t*.5)))throw Error("KEHMRA drawing failed");
+   const p=new Uint8Array(e.memory.buffer,e.llm_pixels(),w*h*2);
+   for(let j=0;j<w*h;j++){const v=p[2*j]*256+p[2*j+1];img.data[4*j]=((v>>11)&31)*255/31;img.data[4*j+1]=((v>>5)&63)*255/63;img.data[4*j+2]=(v&31)*255/31;img.data[4*j+3]=255}
+   ctx.putImageData(img,0,0);
+   if(first){first=false;c.style.display="block";button.textContent="RAITH RUNNING";log("PASS | REAL KEHMRA FIRST FRAME | 800 x 480 RGB565");log("BOOT "+Math.round(performance.now()-t0)+" ms")}
+   raf=requestAnimationFrame(frame);
+  }catch(e){fail(e)}}
+  frame(performance.now());
+ }catch(e){fail(e)}
+};
+})();
+</script></body></html>

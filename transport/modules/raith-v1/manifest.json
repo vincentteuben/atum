@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "codec": "gzip+base64",
+  "id": "raith-v1:9e31f26e61179d6ad270f8850c05c87fc4dafc3813265c92d0f3478bfc9b85ec:1024",
+  "chunkChars": 1024,
+  "totalChars": 42336,
+  "module": {
+    "schema": 1,
+    "abi": 1,
+    "kind": "crown",
+    "bytes": 57806,
+    "fnv1a32": "114625f6",
+    "sha256": "9e31f26e61179d6ad270f8850c05c87fc4dafc3813265c92d0f3478bfc9b85ec",
+    "gzipBase64Chars": 42336,
+    "upstreamBlob": "c8739e1d11f312a744a2a7e868380f8b85c09388",
+    "upstream": "https://github.com/vincentteuben/raith/blob/llm-dist/crown/raith-crown-mobile.html",
+    "key": "raith-v1"
+  },
+  "chunks": [
+    {
+      "index": 0,
+      "chars": 1024,
+      "fnv1a32": "774e796d"
+    },
+    {
+      "index": 1,
+      "chars": 1024,
+      "fnv1a32": "810a965f"
+    },
+    {
+      "index": 2,
+      "chars": 1024,
+      "fnv1a32": "cd19427a"
+    },
+    {
+      "index": 3,
+      "chars": 1024,
+      "fnv1a32": "dbe2a3ca"
+    },
+    {
+      "index": 4,
+      "chars": 1024,
+      "fnv1a32": "62c4bf24"
+    },
+    {
+      "index": 5,
+      "chars": 1024,
+      "fnv1a32": "04f3afd9"
+    },
+    {
+      "index": 6,
+      "chars": 1024,
+      "fnv1a32": "f97e7924"
+    },
+    {
+      "index": 7,
+      "chars": 1024,
+      "fnv1a32": "ca381b65"
+    },
+    {
+      "index": 8,
+      "chars": 1024,
+      "fnv1a32": "5189295d"
+    },
+    {
+      "index": 9,
+      "chars": 1024,
+      "fnv1a32": "484435d2"
+    },
+    {
+      "index": 10,
+      "chars": 1024,
+      "fnv1a32": "72b22cbb"
+    },
+    {
+      "index": 11,
+      "chars": 1024,
+      "fnv1a32": "d385d9ec"
+    },
+    {
+      "index": 12,
+      "chars": 1024,
+      "fnv1a32": "f64ba6e8"
+    },
+    {
+      "index": 13,
+      "chars": 1024,
+      "fnv1a32": "5403a95c"
+    },
+    {
+      "index": 14,
+      "chars": 1024,
+      "fnv1a32": "20e15b96"
+    },
+    {
+      "index": 15,
+      "chars": 1024,
+      "fnv1a32": "407c12e2"
+    },
+    {
+      "index": 16,
+      "chars": 1024,
+      "fnv1a32": "8ee22d70"
+    },
+    {
+      "index": 17,
+      "chars": 1024,
+      "fnv1a32": "98808f6f"
+    },
+    {
+      "index": 18,
+      "chars": 1024,
+      "fnv1a32": "2531f7cb"
+    },
+    {
+      "index": 19,
+      "chars": 1024,
+      "fnv1a32": "9d2ace23"
+    },
+    {
+      "index": 20,
+      "chars": 1024,
+      "fnv1a32": "843dd9c9"
+    },
+    {
+      "index": 21,
+      "chars": 1024,
+      "fnv1a32": "86f95d35"
+    },
+    {
+      "index": 22,
+      "chars": 1024,
+      "fnv1a32": "798ee42d"
+    },
+    {
+      "index": 23,
+      "chars": 1024,
+      "fnv1a32": "0c8f77bd"
+    },
+    {
+      "index": 24,
+      "chars": 1024,
+      "fnv1a32": "8db153e8"
+    },
+    {
+      "index": 25,
+      "chars": 1024,
+      "fnv1a32": "ad8943d0"
+    },
+    {
+      "index": 26,
+      "chars": 1024,
+      "fnv1a32": "5bdc346f"
+    },
+    {
+      "index": 27,
+      "chars": 1024,
+      "fnv1a32": "8390679c"
+    },
+    {
+      "index": 28,
+      "chars": 1024,
+      "fnv1a32": "a25a4546"
+    },
+    {
+      "index": 29,
+      "chars": 1024,
+      "fnv1a32": "c6078e20"
+    },
+    {
+      "index": 30,
+      "chars": 1024,
+      "fnv1a32": "1a4cd02e"
+    },
+    {
+      "index": 31,
+      "chars": 1024,
+      "fnv1a32": "bbb116fc"
+    },
+    {
+      "index": 32,
+      "chars": 1024,
+      "fnv1a32": "46bdd0c6"
+    },
+    {
+      "index": 33,
+      "chars": 1024,
+      "fnv1a32": "4a37f05b"
+    },
+    {
+      "index": 34,
+      "chars": 1024,
+      "fnv1a32": "b620b307"
+    },
+    {
+      "index": 35,
+      "chars": 1024,
+      "fnv1a32": "b407150e"
+    },
+    {
+      "index": 36,
+      "chars": 1024,
+      "fnv1a32": "8fc43959"
+    },
+    {
+      "index": 37,
+      "chars": 1024,
+      "fnv1a32": "e7418725"
+    },
+    {
+      "index": 38,
+      "chars": 1024,
+      "fnv1a32": "bd4893e4"
+    },
+    {
+      "index": 39,
+      "chars": 1024,
+      "fnv1a32": "cecd3dcc"
+    },
+    {
+      "index": 40,
+      "chars": 1024,
+      "fnv1a32": "26dc606b"
+    },
+    {
+      "index": 41,
+      "chars": 352,
+      "fnv1a32": "0d23933d"
+    }
+  ]
+}

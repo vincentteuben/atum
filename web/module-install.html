@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ATUM module installer</title>
+<style>body{background:#090b0e;color:#c6a45e;font:14px monospace;margin:0}main{max-width:680px;margin:auto;padding:20px}h1{letter-spacing:.35em}button{width:100%;padding:14px;font:inherit;color:#c6a45e;background:#18150e;border:1px solid #c6a45e;border-radius:6px;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input{max-width:100%;margin:12px 0}</style></head>
+<body><main><h1>ATUM</h1><p>STAGE 1.3 · RAITH MODULE INSTALLER</p><p id="transport"></p><p>Target: ATUM_BOOT / modules / raith-v1 · 57,806 bytes</p><p>Installation changes local storage only after you click. Existing modules are not replaced.</p><input id="file" type="file" accept=".wasm,application/wasm" hidden><button id="install">INSTALL RAITH</button><pre id="status" role="status">WAITING FOR EXPLICIT INSTALL</pre></main>
+<script>
+(()=>{
+const expected=__MANIFEST__;
+const mode=__MODE__;
+const inline=__INLINE__;
+__WRITE_CORE__
+__INSTALL_API__
+__ABI_CHECK__
+const file=document.getElementById("file"),button=document.getElementById("install"),status=document.getElementById("status");
+document.getElementById("transport").textContent=mode.toUpperCase()+" / EXPLICIT INSTALL";
+file.hidden=mode!=="file";
+button.onclick=async()=>{
+ if(button.disabled)return;button.disabled=true;const start=performance.now();
+ const lines=[];const log=s=>{lines.push(s);status.textContent=lines.join("\n")};
+ try{
+  let bytes;
+  if(mode==="file"){
+   if(!file.files?.[0])throw Error("Select the original raith.wasm first");
+   if(file.files[0].size!==expected.bytes)throw Error("File size mismatch");
+   bytes=new Uint8Array(await file.files[0].arrayBuffer());
+  }else{
+   let encoded=inline;
+   if(mode==="network"){
+    const response=await fetch("https://raw.githubusercontent.com/vincentteuben/atum/main/payload/raith-crown.gzip.b64",{credentials:"omit",cache:"no-store"});
+    if(!response.ok)throw Error("HTTP "+response.status);
+    encoded=(await response.text()).trim();
+   }
+   if(typeof encoded!=="string"||encoded.length!==expected.gzipBase64Chars)throw Error("Transport length mismatch");
+   const compressed=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0));
+   if(typeof DecompressionStream!=="function")throw Error("GZIP unavailable");
+   bytes=new Uint8Array(await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  }
+  log("RECEIVED | "+bytes.length+" B");
+  const atum=createAtumInstaller(indexedDB,globalThis.crypto?.subtle);
+  const result=await atum.install(expected,bytes,checkRaith);
+  log("PASS | SHA-256 + FNV-1a + ABI 1 + zero imports");
+  log("PASS | "+result+" | verified readback");
+  log("MODULES | "+(await atum.list()).join(", "));
+  log("INSTALL "+Math.round(performance.now()-start)+" ms");
+  button.textContent="RAITH VERIFIED";
+ }catch(e){log("FAIL | "+String(e));button.textContent="RETRY INSTALL"}finally{button.disabled=false}
+};
+})();
+</script></body></html>

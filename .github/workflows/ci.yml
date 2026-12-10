@@ -1,0 +1,28 @@
+name: ATUM Stage 0 + Stage 1 + Transport Lab
+on:
+  push:
+  pull_request:
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: bash build.sh
+      - run: node test/boot.test.mjs
+      - run: node tools/render-stage1.mjs
+      - run: node test/stage1.test.mjs
+      - run: node test/persistent.test.mjs
+      - run: node tools/render-managed.mjs
+      - run: node test/managed.test.mjs
+      - run: node tools/render-chunks.mjs
+      - run: node test/chunks.test.mjs
+      - run: node tools/render-transport.mjs
+      - run: node test/transport.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atum-build
+          path: dist/

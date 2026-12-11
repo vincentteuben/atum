@@ -1,0 +1,63 @@
+{
+  "manifest": {
+    "schema": 1,
+    "codec": "gzip+base64",
+    "id": "burner-v1:f0a31c8ae4ac3013e0d7def4d05ab7cb2b041de85f27b3831290194190d09968:32",
+    "chunkChars": 32,
+    "totalChars": 116,
+    "module": {
+      "schema": 1,
+      "key": "burner-v1",
+      "kind": "probe",
+      "abi": 1,
+      "bytes": 67,
+      "sha256": "f0a31c8ae4ac3013e0d7def4d05ab7cb2b041de85f27b3831290194190d09968",
+      "fnv1a32": "c8023eeb",
+      "gzipBase64Chars": 116
+    },
+    "chunks": [
+      {
+        "index": 0,
+        "chars": 32,
+        "fnv1a32": "3495362d"
+      },
+      {
+        "index": 1,
+        "chars": 32,
+        "fnv1a32": "add8e38e"
+      },
+      {
+        "index": 2,
+        "chars": 32,
+        "fnv1a32": "73cc195a"
+      },
+      {
+        "index": 3,
+        "chars": 20,
+        "fnv1a32": "0458f81e"
+      }
+    ]
+  },
+  "packets": [
+    {
+      "transfer": "burner-v1:f0a31c8ae4ac3013e0d7def4d05ab7cb2b041de85f27b3831290194190d09968:32",
+      "index": 0,
+      "data": "H4sIAAAAAAAC/2NILM5lZGBgYGRlTGBg"
+    },
+    {
+      "transfer": "burner-v1:f0a31c8ae4ac3013e0d7def4d05ab7cb2b041de85f27b3831290194190d09968:32",
+      "index": 1,
+      "data": "rGdmYmRgZWZkYGLjYKxndGzoYOFmF2Ni"
+    },
+    {
+      "transfer": "burner-v1:f0a31c8ae4ac3013e0d7def4d05ab7cb2b041de85f27b3831290194190d09968:32",
+      "index": 2,
+      "data": "y03NzS+qZGLgTCwpzY1Pys8vYWDgYmdk"
+    },
+    {
+      "transfer": "burner-v1:f0a31c8ae4ac3013e0d7def4d05ab7cb2b041de85f27b3831290194190d09968:32",
+      "index": 3,
+      "data": "ZXDcrsYNADLklXpDAAAA"
+    }
+  ]
+}

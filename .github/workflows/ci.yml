@@ -23,6 +23,8 @@ jobs:
       - run: node tools/render-transport.mjs
       - run: node test/transport.test.mjs
       - run: node test/flame.test.mjs
+      - run: node tools/render-burner.mjs
+      - run: node test/burner.test.mjs
       - run: node tools/render-pocketos.mjs
       - run: node test/pocketos.test.mjs
       - uses: actions/upload-artifact@v4

@@ -104,3 +104,31 @@ assert.match(offlineUI.status.textContent,/SHA-256 PASS/);
 assert.equal(writes,warmWrites);
 assert.equal(networkReads,offlineReads);
 console.log("PASS | offline embedded one-click install, corruption rejection, resume and read-only reboot without network (mock host)");
+
+data.delete("spectacle-v1");data.delete("transfer:"+expected.id);
+ui=await mount();await save(packets.slice(0,5));
+const inlineReads=networkReads,inlineClipboard=clipboardReads;
+for(let i=4;i<packets.length;i+=4){
+ const name="inline-"+String(i).padStart(3,"0")+"-"+String(Math.min(i+3,packets.length-1)).padStart(3,"0")+".html";
+ const src=read(dir+"/"+name).match(/<script>([\s\S]*?)<\/script>/)[1];
+ assert.ok(!/\bfetch\s*\(/.test(src));
+ const btn={disabled:false},status={textContent:""},before=writes;
+ const context={document:{getElementById:id=>id==="save"?btn:status},indexedDB:mock,WebAssembly,Uint8Array,ArrayBuffer,crypto:webcrypto};
+ new Script(src).runInNewContext(context);
+ assert.equal(writes,before);
+ if(i===4){
+  const original=packets[i].data;
+  const changed=(original[0]==="A"?"B":"A")+original.slice(1);
+  new Script(src.replace(original,changed)).runInNewContext(context);
+  await btn.onclick();assert.match(status.textContent,/integrity/);assert.equal(writes,before);
+  new Script(src).runInNewContext(context);
+ }
+ await btn.onclick();assert.match(status.textContent,new RegExp("^"+Math.min(i+4,packets.length)+" / "+packets.length));
+ const once=writes;await btn.onclick();assert.equal(writes,once);
+}
+ui=await mount();assert.match(ui.count.textContent,/^128 \/ 128/);await ui.finish.onclick();
+assert.match(ui.status.textContent,/SHA-256 PASS/);
+assert.deepEqual(Buffer.from(data.get("spectacle-v1").bytes),binary);
+assert.equal(networkReads,inlineReads);assert.equal(clipboardReads,inlineClipboard);
+const afterBatches=writes;ui=await mount();assert.match(ui.status.textContent,/SHA-256 PASS/);assert.equal(writes,afterBatches);
+console.log("PASS | 4-packet embedded Android transport, iPad staging compatibility, corruption, resume, duplicate and authentic native reboot");

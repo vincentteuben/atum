@@ -5,6 +5,7 @@ on:
     paths:
       - tools/render-spectacle.mjs
       - tools/spectacle-inline.mjs
+      - tools/render-inline-batches.mjs
       - test/spectacle-transport.test.mjs
       - storage/adapted-module.js
       - .github/workflows/spectacle.yml

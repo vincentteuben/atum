@@ -33,7 +33,7 @@ bool seek(HANDLE f, uint32_t offset)
 }
 }
 
-WindowsBootloader::WindowsBootloader(const char* path)
+WindowsBootloader::WindowsBootloader(const char* path, void* context) : context_(context)
 {
     if (!path || !*path) return;
     file_ = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, 0, nullptr,
@@ -96,8 +96,10 @@ bool WindowsBootloader::boot(uint32_t address, int32_t* result)
     const uint32_t cap = capacity();
     if (!result || address > cap || cap-address < header_size) return false;
     uint8_t h[header_size];
-    if (!read_bytes(address, h, sizeof h) || std::memcmp(h, "BOOT", 4) ||
-        le(h+4, 2) != 1 || le(h+6, 2) != 3) return false;
+    if (!read_bytes(address, h, sizeof h)) return false;
+    const uint32_t version = le(h+4, 2);
+    if (std::memcmp(h, "BOOT", 4) || (version != 1 && version != 2) ||
+        (version == 2 && !context_) || le(h+6, 2) != 3) return false;
     const uint32_t size = le(h+8, 4), entry = le(h+12, 4);
     if (!size || size > cap-address-header_size || entry >= size) return false;
     std::vector<uint8_t> payload(size);
@@ -115,7 +117,10 @@ bool WindowsBootloader::boot(uint32_t address, int32_t* result)
         return false;
     }
     using Entry = int32_t (*)();
-    const int32_t value = reinterpret_cast<Entry>(static_cast<char*>(memory)+entry)();
+    using ContextEntry = int32_t (*)(void*);
+    auto* code = static_cast<char*>(memory)+entry;
+    const int32_t value = version == 1 ? reinterpret_cast<Entry>(code)()
+        : reinterpret_cast<ContextEntry>(code)(context_);
     VirtualFree(memory, 0, MEM_RELEASE);
     *result = value;
     return true;

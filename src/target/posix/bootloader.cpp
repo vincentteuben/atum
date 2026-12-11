@@ -37,7 +37,7 @@ uint32_t crc32(const uint8_t* data, uint32_t size)
 }
 }
 
-PosixBootloader::PosixBootloader(const char* path)
+PosixBootloader::PosixBootloader(const char* path, void* context) : context_(context)
 {
     if (!path || !*path) return;
     fd_ = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
@@ -98,8 +98,9 @@ bool PosixBootloader::boot(uint32_t address, int32_t* result)
     if (!result || address > cap || cap - address < header_size) return false;
     uint8_t h[header_size];
     if (pread(fd_, h, sizeof h, address) != static_cast<ssize_t>(sizeof h)) return false;
-    if (std::memcmp(h, "BOOT", 4) || le(h+4, 2) != 1 ||
-        le(h+6, 2) != machine) return false;
+    const uint32_t version = le(h+4, 2);
+    if (std::memcmp(h, "BOOT", 4) || (version != 1 && version != 2) ||
+        (version == 2 && !context_) || le(h+6, 2) != machine) return false;
     const uint32_t size = le(h+8, 4), entry = le(h+12, 4);
     if (!size || size > cap - address - header_size || entry >= size) return false;
 #if defined(__aarch64__)
@@ -121,7 +122,9 @@ bool PosixBootloader::boot(uint32_t address, int32_t* result)
         return false;
     }
     using Entry = int32_t (*)();
-    const int32_t value = reinterpret_cast<Entry>(code + entry)();
+    using ContextEntry = int32_t (*)(void*);
+    const int32_t value = version == 1 ? reinterpret_cast<Entry>(code + entry)()
+        : reinterpret_cast<ContextEntry>(code + entry)(context_);
     munmap(memory, size);
     *result = value;
     return true;

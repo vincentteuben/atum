@@ -47,3 +47,6 @@ if __name__ == '__main__':
             persistent = pathlib.Path(tmp) / 'burner.nv'
             subprocess.run([str(exe),'write',str(persistent),str(image)],check=True)
             subprocess.run([str(exe),'read',str(persistent),str(image)],check=True)
+            subprocess.run([os.sys.executable, str(ROOT / 'tools/build_kernel.py'), str(image), '--context'], check=True)
+            subprocess.run([os.environ.get('CXX','g++'),'-std=c++11','-Wall','-Wextra','-Werror','-O2','-DATUM_BURNER_WINDOWS' if os.name == 'nt' else '-DATUM_BURNER_NULL','-Iinclude','src/target/windows/bootloader.cpp' if os.name == 'nt' else 'src/target/posix/bootloader.cpp','test/boot_context_test.cpp','-o',str(exe)],cwd=ROOT,check=True)
+            subprocess.run([str(exe),str(persistent),str(image)],check=True)

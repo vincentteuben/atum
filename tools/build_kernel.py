@@ -2,6 +2,8 @@
 import os, pathlib, struct, subprocess, sys, tempfile, zlib
 root = pathlib.Path(__file__).resolve().parents[1]
 output = pathlib.Path(sys.argv[1])
+version = 2 if sys.argv[2:] == ['--context'] else 1
+assert len(sys.argv) == 2 or version == 2
 output.parent.mkdir(parents=True, exist_ok=True)
 cc = os.environ.get('CC', 'gcc')
 machine = subprocess.check_output([cc, '-dumpmachine'], text=True).strip()
@@ -14,10 +16,10 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([cc, '-c', '-Os', '-ffreestanding', '-fPIC',
                     '-fno-stack-protector', '-fno-asynchronous-unwind-tables',
                     '-fno-unwind-tables', *(['-fcf-protection=none'] if arch in (1, 3) else []),
-                    str(root / 'kernel/hello.c'), '-o', str(obj)], check=True)
+                    str(root / ('kernel/context.c' if version == 2 else 'kernel/hello.c')), '-o', str(obj)], check=True)
     subprocess.run([os.environ.get('OBJCOPY', 'objcopy'), '-O', 'binary',
                     '-j', '.text', str(obj), str(raw)], check=True)
     payload = raw.read_bytes()
     assert payload
-    output.write_bytes(struct.pack('<4sHHIII', b'BOOT', 1, arch, len(payload),
+    output.write_bytes(struct.pack('<4sHHIII', b'BOOT', version, arch, len(payload),
                                    0, zlib.crc32(payload)) + payload)

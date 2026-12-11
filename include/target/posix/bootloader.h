@@ -4,7 +4,7 @@
 class PosixBootloader final : public Bootloader
 {
 public:
-    explicit PosixBootloader(const char* path);
+    explicit PosixBootloader(const char* path, void* context = nullptr);
     ~PosixBootloader() override;
     PosixBootloader(const PosixBootloader&) = delete;
     PosixBootloader& operator=(const PosixBootloader&) = delete;
@@ -17,6 +17,7 @@ public:
     bool boot(uint32_t address, int32_t* result) override;
 
 private:
+    void* context_;
     int fd_ = -1;
     uint8_t byte_ = 0;
     bool full_ = false;

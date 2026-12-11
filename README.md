@@ -112,7 +112,11 @@ The kernel returns 42; a second process tests persistence and kernel boot.
 Image v1: 20 little-endian header bytes: magic BOOT (4), version (u16 = 1),
 CPU/ABI (u16: 1 = Linux x86-64, 2 = Linux AArch64, 3 = Windows x64, 4 = WASM32), payload size (u32), entry offset (u32),
 IEEE CRC32 of payload (u32). Payload is flat native code with no imports or
-relocations, entry signature int32_t(void). No automatic boot strategy.
+relocations, entry signature int32_t(void). Native image version 2 uses the
+same 20-byte header with version=2 and entry signature int32_t(void*). The
+caller may supply an opaque context to the native adapter constructor; it is
+passed unchanged to the kernel and never interpreted by ATUM. Missing context
+fails closed. Version 1 remains unchanged. No automatic boot strategy.
 Only use trusted local images; CRC32 is not authentication or isolation.
 No physical radio, power-loss transaction guarantee, OTA or A/B yet.
 The host acceptance image is trusted local code; never load untrusted images.

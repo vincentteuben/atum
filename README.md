@@ -130,6 +130,40 @@ Reset the board with the monitor open for full results; the final status
 repeats with SPARK every three seconds. CI builds only, hardware acceptance
 requires actual serial output.
 
+## ESP32-S3 / BURNER (stage 2)
+
+```sh
+pio run -e esp32s3-burner -t upload
+pio device monitor -e esp32s3-burner
+```
+
+SPARK and FLAME run before BURNER. The unchanged six-operation interface
+uses one-byte local loopback and 4096 bytes of logical NVS storage in a
+dedicated namespace in the existing default partition. Unwritten bytes
+read as 0xff. Each byte write commits a 64-byte NVS page; NVS handles flash
+wear-leveling. Capacity is deliberately small for this stage; shared NVS
+space or flash failure can cause a write to fail. No partition-table
+change, automatic format or erase. No transaction guarantee for a whole
+kernel image or arbitrary power failure during install.
+
+The pre-build script independently compiles the existing hello.c and
+context.c with the Xtensa-S3 windowed ABI and checks the entry symbol and
+absence of .text relocations. Image machine ID 5 uses the existing 20-byte
+BOOT header, CRC32 and versions 1/2. Only trusted, self-contained local
+kernels with aligned entry and no external symbols or relocations are
+supported. The adapter stages in PSRAM, verifies, copies using aligned
+32-bit writes to executable internal IRAM and calls the entry point.
+The tiny acceptance kernels do not establish large-payload capacity.
+
+First boot: all 256 loopback and storage values, header/CRC rejection,
+v1 returning 42 and v2 modifying opaque context, then a durable marker.
+Expect BURNER INSTALL PASS. Disconnect/reconnect power (do not upload
+again). After SPARK/FLAME regressions, existing images and all stored
+bytes must match without reinstall. Expect BURNER ACCEPTED.
+The final status repeats every three seconds. CI checks compilation and
+image generation; actual execution and cold-boot persistence require
+hardware. No LCD or external transport.
+
 ## FLAME — binary transfer
 
 Native Ubuntu/Windows builds run the same bounded C receiver against a deterministic

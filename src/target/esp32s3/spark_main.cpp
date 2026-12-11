@@ -20,6 +20,11 @@ static constexpr uint8_t expected[] = {
 };
 static_assert(sizeof(expected) == ATUM_LOGO_SIZE, "SPARK oracle size");
 static bool passed;
+#ifdef ATUM_BURNER_ESP32S3
+bool atum_esp32s3_flame_accepted();
+void atum_esp32s3_burner_run(bool flame_ok);
+void atum_esp32s3_burner_report();
+#endif
 #ifdef ATUM_FLAME_ESP32S3
 void atum_esp32s3_flame_run(bool spark_ok);
 void atum_esp32s3_flame_report();
@@ -66,6 +71,9 @@ void setup()
 #ifdef ATUM_FLAME_ESP32S3
     atum_esp32s3_flame_run(passed);
 #endif
+#ifdef ATUM_BURNER_ESP32S3
+    atum_esp32s3_burner_run(atum_esp32s3_flame_accepted());
+#endif
 }
 
 void loop()
@@ -75,6 +83,9 @@ void loop()
     report();
 #ifdef ATUM_FLAME_ESP32S3
     atum_esp32s3_flame_report();
+#endif
+#ifdef ATUM_BURNER_ESP32S3
+    atum_esp32s3_burner_report();
 #endif
 }
 #endif

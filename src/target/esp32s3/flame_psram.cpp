@@ -169,6 +169,9 @@ bool run(bool spark_ok) {
     return true;
 }
 }
+#ifdef ATUM_BURNER_ESP32S3
+bool atum_esp32s3_flame_accepted() { return completed && accepted; }
+#endif
 void atum_esp32s3_flame_report() {
     if (completed) Serial.println(accepted ? "FLAME ACCEPTED | local PSRAM | 100/100 | Leave a sparkle." :
                                               "FLAME FAIL | see preceding diagnostics");

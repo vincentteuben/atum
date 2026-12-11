@@ -1,0 +1,172 @@
+<div style="background:#080510;color:#e5cc98;padding:14px;border-radius:12px;font:15px system-ui">
+<strong>ATUM · spectacle-v1</strong>
+<p>Inline packets 36–39 · 128 total</p>
+<button id="save" style="width:100%;min-height:48px;background:#166534;color:white;border:1px solid #86efac;border-radius:8px;font:bold 16px system-ui">Verify &amp; save packets 36–39</button>
+<p id="status" role="status">Ready · explicit click required</p>
+</div>
+<script>
+(()=>{
+const m={"schema":1,"key":"spectacle-v1","kind":"spectacle","abi":1,"bytes":281856,"sha256":"1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6","fnv1a32":"5c639e6e","gzipBase64Chars":130348},id="spectacle-v1:1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6:1024",chunkChars=1024,totalChars=130348,hash="d4c25e3c2b144a41e63ac73dfeee6447cd6d1e6372bec8ae63c4c00bdaacb8b1c720d0e2dfc13ff1b0203c3432c7989eadb78fb6788fc5553510a246fa0b1a510a6108a2e005fe6abc12d526f840248d0a0c27eecabd0586f314b86df0e9afef94eb5b1672cfee3d3eb9ae5390430b16fc5d58748aab29291ecec37dc43d67d4611a799ad298a5437c4d3ce35fe37a75da175218aac79ced7cf506b9f2b1afa1fc9346b928351d51479b9cb818d29ead5f7ff022ef0e93ccf2ab174f13e8850eb34d75b6f055fc35485b83302316204c4eca0919773cd3967d5fef6d7dcfec3f5d47c3a2869b8a0d13cb9ab6d72fcafdb65981fdded8bda9fe2327fb3c91f1c0ecbf0e91cb90f57c8a774acbca790b6cc58b1c7def7b332105010dbb70094f4a8a76bfb39e47d5f9e7eb7741839b5b3bca4f1b2228fc2e8cc215841afae825ee9384e56d82911aaa8f69e5573df167ce9bc23eb69765c11c9c76a5d1e492c4f41bf4e61514b13d930484018e85032153717d3fd837d677ffe0b9bce4a960a51649aa648bd82c90a6b96d843cdbb9d6ea2d9ef185cb7f21f3a11ad8c08a3ee9105fa64cdcc0f6958cb311cb03082bcb3434b26d47109f578687b0a14c5770630217aa23535067e31a57ab92481a9f9095bdd45caeb8135519d59ac36c80d2967df1663437d4f3a452f1c943b8ca68891886f3e6222486e7fcc6f702fa58a01a7c";
+const chunks=Array.from({length:Math.ceil(totalChars/chunkChars)},(_,index)=>({index,chars:Math.min(chunkChars,totalChars-index*chunkChars),fnv1a32:hash.slice(index*8,index*8+8)}));
+const expected={schema:1,codec:"gzip+base64",id,chunkChars,totalChars,module:m,chunks};
+// ATUM module store: transaction core for explicit installation.
+function createAtumStore(idb, subtle){
+ const DB="ATUM_BOOT", STORE="modules";
+ function open(allowCreate=false){
+  return new Promise((resolve,reject)=>{
+   const req=idb.open(DB);let aborted=false,blocked=false;
+   req.onupgradeneeded=()=>{if(!allowCreate||blocked){aborted=true;req.transaction.abort()}else req.result.createObjectStore(STORE)};
+   req.onerror=()=>reject(aborted?Error(DB+" missing; creation aborted"):req.error||Error("Storage unavailable"));
+   req.onblocked=()=>{blocked=true;reject(Error("Storage blocked"))};
+   req.onsuccess=()=>{if(blocked)req.result.close();else resolve(req.result)};
+  });
+ }
+ async function transaction(mode,operation,allowCreate=false){
+  const db=await open(allowCreate);
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,mode);
+   let result, failure;
+   tx.oncomplete=()=>resolve(result);
+   tx.onerror=tx.onabort=()=>reject(failure||tx.error||Error("Storage transaction failed"));
+   try{operation(tx.objectStore(STORE),v=>{result=v},e=>{failure=e;tx.abort()})}catch(e){failure=e;tx.abort()}
+  })}finally{db.close()}
+ }
+ function validKey(key){if(typeof key!=="string"||!/^[-a-zA-Z0-9_.:]{1,160}$/.test(key))throw Error("Invalid module key")}
+ async function read(key){validKey(key);return transaction("readonly",(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(r.result)})}
+ async function exists(key){return (await read(key))!==undefined}
+ async function list(){return transaction("readonly",(s,done)=>{const r=s.getAllKeys();r.onsuccess=()=>done(r.result)})}
+ function asBytes(v){
+  if(v instanceof ArrayBuffer)return new Uint8Array(v);
+  if(ArrayBuffer.isView(v))return new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+  throw Error("Expected binary module bytes");
+ }
+ function fnv32(b){let h=2166136261;for(const x of b)h=Math.imul(h^x,16777619)>>>0;return h.toString(16).padStart(8,"0")}
+ function checkManifest(m){
+  if(!m||m.schema!==1||!Number.isSafeInteger(m.bytes)||m.bytes<=0||!Number.isSafeInteger(m.abi)||m.abi<0||typeof m.kind!=="string"||!/^[a-f0-9]{64}$/.test(m.sha256)||!/^[a-f0-9]{8}$/.test(m.fnv1a32))throw Error("Invalid module manifest");
+  validKey(m.key);
+ }
+ async function verify(m,data){
+  checkManifest(m);const bytes=Uint8Array.from(asBytes(data));
+  if(bytes.length!==m.bytes||fnv32(bytes)!==m.fnv1a32)throw Error("Module integrity mismatch: "+m.key);
+  if(!subtle)throw Error("SHA-256 unavailable");
+  const digest=Array.from(new Uint8Array(await subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  if(digest!==m.sha256)throw Error("SHA-256 mismatch: "+m.key);
+  const module=await WebAssembly.compile(bytes);
+  if(WebAssembly.Module.imports(module).length)throw Error("Unexpected module imports");
+  return {bytes,module};
+ }
+ async function load(key,expected){
+  checkManifest(expected);if(key!==expected.key)throw Error("Module key mismatch");
+  const record=await read(key);if(!record)throw Error("Module not installed: "+key);
+  for(const k of ["key","schema","abi","kind","bytes","fnv1a32","sha256"])if(record.manifest?.[k]!==expected[k])throw Error("Stored manifest mismatch: "+k);
+  return verify(expected,record.bytes);
+ }
+ return {read,exists,list,load,verify,transaction};
+}
+
+// Generic, deterministic packetization of an existing gzip Base64 payload.
+function chunkFNV(text){
+ let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;
+ return h.toString(16).padStart(8,"0");
+}
+function makeTransfer(module,packed,chunkChars=1024){
+ if(typeof packed!=="string"||!packed.length||packed.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(packed))throw Error("Invalid gzip Base64");
+ if(!Number.isSafeInteger(chunkChars)||chunkChars<4||chunkChars>16384||chunkChars%4)throw Error("Invalid chunk size");
+ if(!/^[-a-zA-Z0-9_.:]{1,60}$/.test(module.key)||!/^[a-f0-9]{64}$/.test(module.sha256)||module.gzipBase64Chars!==packed.length)throw Error("Invalid module transport manifest");
+ const id=module.key+":"+module.sha256+":"+chunkChars;
+ const packets=[],chunks=[];
+ for(let pos=0;pos<packed.length;pos+=chunkChars){
+  const index=packets.length,data=packed.slice(pos,pos+chunkChars);
+  packets.push({transfer:id,index,data});chunks.push({index,chars:data.length,fnv1a32:chunkFNV(data)});
+ }
+ return {manifest:{schema:1,codec:"gzip+base64",id,chunkChars,totalChars:packed.length,module,chunks},packets};
+}
+
+// The transfer manifest is pinned by the caller, never by an incoming packet.
+function createChunkTransport(idb,subtle,expected){
+ const store=createAtumStore(idb,subtle);
+ const {module:m,chunks,id,chunkChars,totalChars}=expected;
+ if(expected.schema!==1||expected.codec!=="gzip+base64"||!/^[-a-zA-Z0-9_.:]{1,60}$/.test(m?.key)||!/^[a-f0-9]{64}$/.test(m.sha256)||!Number.isSafeInteger(chunkChars)||chunkChars<4||chunkChars>16384||chunkChars%4||id!==m.key+":"+m.sha256+":"+chunkChars||!Number.isSafeInteger(totalChars)||totalChars<=0||totalChars!==m.gzipBase64Chars||!Array.isArray(chunks)||chunks.length!==Math.ceil(totalChars/chunkChars)||chunks.some((c,i)=>c.index!==i||c.chars!==Math.min(chunkChars,totalChars-i*chunkChars)||!/^[a-f0-9]{8}$/.test(c.fnv1a32)))throw Error("Invalid transfer manifest");
+ const key="transfer:"+id;
+ const empty=()=>({schema:1,transfer:id,parts:{}});
+ function validate(p){
+  if(!p||p.transfer!==id||!Number.isSafeInteger(p.index)||p.index<0||p.index>=chunks.length||typeof p.data!=="string")throw Error("Invalid packet identity");
+  const c=chunks[p.index];
+  if(p.data.length!==c.chars||!(/^[A-Za-z0-9+/]+={0,2}$/).test(p.data)||chunkFNV(p.data)!==c.fnv1a32)throw Error("Packet integrity mismatch: "+p.index);
+  if(p.index!==chunks.length-1&&p.data.includes("="))throw Error("Unexpected Base64 padding");
+  return p;
+ }
+ function state(record){
+  const r=record===undefined?empty():record;
+  if(r.schema!==1||r.transfer!==id||!r.parts||typeof r.parts!=="object"||Array.isArray(r.parts))throw Error("Invalid staging record");
+  for(const [i,data] of Object.entries(r.parts)){
+   if(String(Number(i))!==i)throw Error("Invalid staged index");
+   validate({transfer:id,index:Number(i),data});
+  }
+  return r;
+ }
+ function progress(record){
+  const r=state(record),missing=chunks.filter(c=>!Object.hasOwn(r.parts,c.index)).map(c=>c.index);
+  return {received:chunks.length-missing.length,total:chunks.length,missing,complete:missing.length===0};
+ }
+ async function status(){return progress(await store.read(key))}
+ function parse(text){
+  const s=text.trim();
+  if(!s)throw Error("Paste packet JSON or the original full gzip Base64");
+  if(s[0]==="{"||s[0]==="["){
+   const v=JSON.parse(s);return (Array.isArray(v)?v:[v]).map(validate);
+  }
+  const raw=s.replace(/\s/g,"");
+  if(raw.length!==totalChars)throw Error("Full Base64 length mismatch; use indexed JSON for partial packets");
+  return chunks.map(c=>validate({transfer:id,index:c.index,data:raw.slice(c.index*chunkChars,c.index*chunkChars+c.chars)}));
+ }
+ async function accept(packets){
+  if(!Array.isArray(packets)||!packets.length)throw Error("No packets");
+  const incoming=packets.map(p=>({...validate(p)}));
+  return store.transaction("readwrite",(s,done,fail)=>{
+   const get=s.get(key);
+   get.onsuccess=()=>{try{
+    const r=state(get.result);let changed=false;
+    for(const p of incoming){
+     if(Object.hasOwn(r.parts,p.index)){
+      if(r.parts[p.index]!==p.data)throw Error("Conflicting packet: "+p.index);
+     }else{r.parts[p.index]=p.data;changed=true}
+    }
+    const result=progress(r);
+    if(!changed){done(result);return}
+    const put=s.put(r,key);put.onsuccess=()=>done(result);
+   }catch(e){fail(e)}};
+  },true);
+ }
+ async function assemble(){
+  const r=state(await store.read(key));
+  const p=progress(r);if(!p.complete)throw Error("Missing packets: "+p.missing.join(", "));
+  const encoded=chunks.map(c=>r.parts[c.index]).join("");
+  if(encoded.length!==totalChars)throw Error("Assembled length mismatch");
+  return encoded;
+ }
+ async function install(validateAbi=()=>{}){
+  const encoded=await assemble();
+  const packed=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0));
+  if(typeof DecompressionStream!=="function")throw Error("GZIP unavailable");
+  const bytes=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return createAtumInstaller(idb,subtle).install(m,bytes,validateAbi);
+ }
+ return {status,parse,accept,assemble,install};
+}
+
+const first=36,last=39,payload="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";
+const status=document.getElementById("status"),button=document.getElementById("save");
+button.onclick=async()=>{
+ button.disabled=true;
+ try{
+  const transport=createChunkTransport(indexedDB,globalThis.crypto?.subtle,expected);
+  const packets=chunks.slice(first,last+1).map(c=>({transfer:id,index:c.index,data:payload.slice((c.index-first)*chunkChars,(c.index-first)*chunkChars+c.chars)}));
+  if(payload.length!==packets.reduce((n,p)=>n+p.data.length,0))throw Error("Inline payload length mismatch");
+  const p=await transport.accept(packets);
+  status.textContent=p.received+" / "+p.total+(p.complete?" · Ready for explicit module installation":" · Next missing: "+p.missing[0]);
+ }catch(e){status.textContent="FAIL: "+(e.message||e)}
+ finally{button.disabled=false}
+};
+})();
+</script>

@@ -14,5 +14,5 @@ pio run -e "$target"
 case "$target" in
     null|ubuntu) exec ".pio/build/$target/program" ;;
     windows) exec ".pio/build/$target/program.exe" ;;
-    ipad|llm) echo "Open .pio/build/$target/spark.html in the target host." ;;
+    ipad|llm) echo "Open .pio/build/$target/spark.html or transfer.html in the target host." ;;
 esac

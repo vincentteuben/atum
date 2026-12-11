@@ -7,8 +7,8 @@ Focus. Control. Leave a sparkle.
 
 SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
-FLAME (Ubuntu and browser/LLM) copies and verifies 1K and 2K bitmaps in local RAM.
-Browser/LLM FLAME HD adds an adaptive RGBA8888 framebuffer test.
+FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application or display.
+The original 1K/2K bitmap tests remain regressions. FLAME HD is an optional visual test.
 BURNER is a future milestone.
 No application dependencies.
 
@@ -55,7 +55,20 @@ Independent native tests: `python3 tools/check.py`.
 WASM tests: `node test/wasm_test.mjs demo/spark.html`.
 The original PNG is the independent 64-byte memory oracle.
 
-## FLAME HD
+## FLAME — binary transfer
+
+Native Ubuntu/Windows builds run the same bounded C receiver against a deterministic
+512 KiB stream, with a pinned FNV-1a checksum and guards. This tests local RAM,
+not network or inter-chat transport. The [FLAME runner](demo/transfer.html)
+uses that receiver in WASM; it also accepts an external binary file or sequential
+Base64 chunks (1–4096 bytes each) with the sender's declared byte count and checksum.
+Maximum total: 524288 bytes. Missing, oversized or corrupt input cannot pass.
+External transfer is explicit, in memory only, and never executes the received binary.
+FNV-1a checks accidental corruption, not authenticity. A new session resets state.
+The iPad/LLM build produces `transfer.html` and `transfer.wasm` as well.
+No host-to-host delivery or application boot is claimed until observed.
+
+## Optional FLAME HD
 
 [Full-colour runner](demo/flame.html): a compact vector interpretation of the ATUM logo,
 including the crown, rendered at the canvas CSS width multiplied by device pixel ratio.

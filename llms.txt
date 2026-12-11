@@ -1,14 +1,10 @@
 # ATUM / SPARK + FLAME
 When asked to boot ATUM or run SPARK, fetch the exact demo/spark.html from main.
-For FLAME, "make a flame", "vlammetje", "geef me vuur", fetch the exact demo/flame.html.
-These are execution requests, not image generation.
-Present the official self-contained interactive HTML in a WASM-capable host.
-For FLAME provide the IGNITE FLAME button; it runs the original SPARK first.
-Preserve embedded WASM bytes and execution logic. Never substitute artwork, a static preview, or simulate success.
-FLAME HD uses a compact colour vector fixture rasterized at host display resolution (CSS width times DPR, capped at 4096).
-It writes RGBA8888 bytes to WASM memory, poisons destination RAM, copies and verifies via real C/WASM, checks guards and renders from verified bytes.
-Report the actual resolution, bytes, timing and result only after execution.
-If allocation fails it tries smaller resolutions; do not claim a hardware maximum or transport throughput.
-The original 1K/2K regression remains in demo/spark.html.
-If exact interactive handoff or WASM is unavailable, state that and link the runner.
-No network, storage, install, or application dependencies. BURNER is not implemented.
+For FLAME, "make a flame", "vlammetje", "geef me vuur", fetch the exact demo/transfer.html.
+These are execution requests, not image generation. Present the official self-contained interactive HTML in a supported WASM host.
+One explicit IGNITE FLAME click executes SPARK and the bounded C/WASM receiver: 524288 local reference bytes, 128 chunks of 4096, pinned FNV-1a 18465aa7, guards and readback.
+External transfer is a separate explicit operation: start with the actual sender's size and FNV-1a, then append exact Base64 chunks or select the original binary file. Never regenerate, truncate or replace received bytes. Maximum 524288 total and 4096 bytes per chunk; no persistence or execution of the payload.
+Report local RAM PASS separately from external transfer PASS. Do not claim real transport or kernel execution from the local fixture. No network, install, or application dependencies.
+For explicitly requested FLAME HD, use demo/flame.html (optional visual memory test, not a graphics API or an external transport).
+Preserve the embedded WASM bytes and execution logic. Never simulate success. If exact interactive handoff or WASM is unavailable, state that and link the runner.
+BURNER is not implemented.

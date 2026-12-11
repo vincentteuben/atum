@@ -21,6 +21,7 @@ jobs:
       - run: pio run -e llm
       - run: node test/wasm_test.mjs demo/spark.html .pio/build/ipad/spark.html .pio/build/llm/spark.html
       - run: node test/flame_hd_test.mjs demo/flame.html .pio/build/ipad/flame.html .pio/build/llm/flame.html
+      - run: node test/transfer_test.mjs demo/transfer.html .pio/build/ipad/transfer.html .pio/build/llm/transfer.html
   windows:
     runs-on: windows-latest
     steps:

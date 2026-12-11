@@ -23,3 +23,5 @@ html = re.sub(r'const logo = "[^"]*";', 'const logo = "' + encode(logo_bytes()) 
 print(out / "spark.html")
 
 subprocess.check_call([sys.executable, str(ROOT / "tools/wasm_hd.py"), name], cwd=ROOT)
+
+subprocess.check_call([sys.executable, str(ROOT / "tools/wasm_transfer.py"), name], cwd=ROOT)

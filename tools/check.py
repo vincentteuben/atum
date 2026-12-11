@@ -38,3 +38,5 @@ if __name__ == '__main__':
         subprocess.run([str(exe),str(fixture)],check=True)
         subprocess.run([os.environ.get('CC','gcc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-Iinclude','src/spark.c','src/flame.c','test/flame_test.c','-o',str(exe)],cwd=ROOT,check=True)
         subprocess.run([str(exe),str(fixture)],check=True)
+        subprocess.run([os.environ.get('CC','gcc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-Iinclude','src/transfer.c','src/transfer_test_run.c','test/transfer_test.c','-o',str(exe)],cwd=ROOT,check=True)
+        subprocess.run([str(exe)],check=True)

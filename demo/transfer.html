@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATUM / FLAME</title>
+<style>
+body{background:#090909;color:#eee;font:14px monospace;text-align:center;padding:12px}button,input,textarea{font:inherit;margin:5px;max-width:95%}button{padding:10px}textarea{width:95%;box-sizing:border-box}pre{white-space:pre-wrap}details{text-align:left;max-width:480px;margin:auto}
+</style>
+<h2>ATUM / FLAME</h2>
+<button id="ignite">IGNITE FLAME</button>
+<pre id="log" role="status">READY</pre>
+<details>
+<summary>External binary transfer (optional)</summary>
+<p>Supply the sender's byte count and FNV-1a checksum. No installation or execution.</p>
+<label>Bytes <input id="size" type="number" min="1" max="524288" value="524288"></label>
+<label>FNV32 <input id="hash" maxlength="8" placeholder="8 hex digits"></label>
+<button id="start">START / RESET</button>
+<p><input id="file" type="file" aria-label="Binary file"></p>
+<label>Next Base64 chunk (up to 4096 decoded bytes)<textarea id="chunk" rows="3"></textarea></label>
+<button id="append">APPEND</button>
+<pre id="progress" role="status">Not started</pre>
+</details>
+<script>
+const wasm = "AGFzbQEAAAABFANgAAF/YAV/f39/fwF/YAJ/fwF/AwYFAAAAAQIFAwEAAgYPAn8BQZCJBAt/AEGQiQQLB18HBm1lbW9yeQIAC2F0dW1fbWVtb3J5AAALYXR1bV9iaXRtYXAAAQlhdHVtX2Jvb3QAAgxhdHVtX3JlY2VpdmUAAw1hdHVtX2NoZWNrc3VtAAQLX19oZWFwX2Jhc2UDAQqaBQUIAEHAiICAAAsIAEHQiICAAAuJAQEBf0EAQbcmOwHAiICAAEFAIQADQCAAQZCJgIAAaiAAQcCIgIAAai0AADoAACAAQZGJgIAAaiAAQcGIgIAAai0AADoAACAAQZKJgIAAaiAAQcKIgIAAai0AADoAACAAQZOJgIAAaiAAQcOIgIAAai0AADoAACAAQQRqIgANAAtBAC8BwIiAgAALrAIBBX9BACEFAkAgASACayAESQ0AIAEgAkkNACAARQ0AIANFDQAgBEUNACAEQQNxIQYgACACaiEHQQAhAQJAIARBf2pBA0kNACAEQXxxIQhBACEBA0AgByABaiIFIAMgAWoiCS0AADoAACAFQQFqIAlBAWotAAA6AAAgBUECaiAJQQJqLQAAOgAAIAVBA2ogCUEDai0AADoAACAIIAFBBGoiAUcNAAsLAkAgBkUNACADIAFqIQUgACABIAJqaiEBA0AgASAFLQAAOgAAIAVBAWohBSABQQFqIQEgBkF/aiIGDQALC0EAIQUgBy0AACADLQAARw0AQQEhBQJAA0AgBCAFIgFGDQEgAUEBaiEFIAcgAWotAAAgAyABai0AAEYNAAsLIAEgBE8hBQsgBQvMAQEEfwJAIAENAEHFu/KIeA8LIAFBA3EhAgJAAkAgAUEETw0AQcW78oh4IQFBACEDDAELIAFBfHEhBEHFu/KIeCEBQQAhAwNAIAEgACADaiIFLQAAc0GTg4AIbCAFQQFqLQAAc0GTg4AIbCAFQQJqLQAAc0GTg4AIbCAFQQNqLQAAc0GTg4AIbCEBIAQgA0EEaiIDRw0ACwsCQCACRQ0AIAAgA2ohBQNAIAEgBS0AAHNBk4OACGwhASAFQQFqIQUgAkF/aiICDQALCyABCwtHAQBBgAgLQAABgAAAEYgAAAmQAAAH4AAAAkAAAAQgAAAIEAAAEAgAACPEAABMMgAAsY0AAUWigAIzzEAEB+AgD///8AAAAAA=";
+const spark = "AAGAAAARiAAACZAAAAfgAAACQAAABCAAAAgQAAAQCAAAI8QAAEwyAACxjQABRaKAAjPMQAQH4CAP///wAAAAAA==";
+const SIZE=524288, CHUNK=4096, HASH=0x18465aa7;
+const $=id=>document.getElementById(id);
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=n=>(n>>>0).toString(16).padStart(8,"0");
+async function receiver(size,hash) {
+    if(!Number.isInteger(size)||size<1||size>SIZE)throw Error("Invalid size");
+    const m=await WebAssembly.compile(decode(wasm));
+    if(WebAssembly.Module.imports(m).length)throw Error("Unexpected imports");
+    const e=(await WebAssembly.instantiate(m,{})).exports;
+    const magic=e.atum_memory(), bits=new Uint8Array(e.memory.buffer,e.atum_bitmap(),64), expected=decode(spark);
+    const view=new DataView(e.memory.buffer);
+    if(view.getUint16(magic,true)!==0||bits.some(b=>b!==0))throw Error("Initial RAM");
+    view.setUint16(magic,0xdead,true);bits.set(expected.map(b=>b^255));
+    if(e.atum_boot()!==0x1337||view.getUint16(magic,true)!==0x1337||bits.some((b,i)=>b!==expected[i]))throw Error("SPARK readback");
+    const src=e.__heap_base.value+16, dst=src+CHUNK+16;
+    const pages=Math.ceil((dst+size+1-e.memory.buffer.byteLength)/65536);
+    if(pages>0)e.memory.grow(pages);
+    const ram=new Uint8Array(e.memory.buffer), guards=[src-1,src+CHUNK,dst-1,dst+size];
+    ram.fill(0xa5,dst,dst+size);guards.forEach(i=>ram[i]=0x5a);
+    let offset=0;
+    return {
+        get offset(){return offset}, size,
+        append(data){
+            if(!data.length||data.length>CHUNK||data.length>size-offset)throw Error("Invalid chunk length");
+            ram.set(data,src);
+            if(e.atum_receive(dst,size,offset,src,data.length)!==1||data.some((b,i)=>ram[dst+offset+i]!==b))throw Error("Chunk readback");
+            offset+=data.length;
+        },
+        finish(){
+            if(offset!==size)throw Error("Incomplete transfer");
+            if((e.atum_checksum(dst,size)>>>0)!==(hash>>>0))throw Error("Checksum mismatch; reset required");
+            if(guards.some(i=>ram[i]!==0x5a)||new DataView(e.memory.buffer).getUint16(magic,true)!==0x1337)throw Error("Memory guard");
+            return hex(hash);
+        }
+    };
+}
+async function ignite(){
+    $("ignite").disabled=true;$("log").textContent="BOOTING";
+    try{
+        const r=await receiver(SIZE,HASH);let seed=0x1337;
+        const t=performance.now();
+        for(let off=0;off<SIZE;off+=CHUNK){
+            const data=new Uint8Array(CHUNK);
+            for(let i=0;i<CHUNK;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;data[i]=seed;}
+            r.append(data);
+        }
+        const digest=r.finish();
+        $("log").textContent="SPARK PASS | 0x1337\nFLAME PASS | 524288 bytes | 128 x 4096\nFNV32 "+digest+" | local RAM | "+(performance.now()-t).toFixed(2)+" ms\nLeave a sparkle.";
+    }catch(e){$("log").textContent="FLAME FAIL | "+e.message;}
+    finally{$("ignite").disabled=false;}
+}
+let session=null, busy=false;
+async function external(action){
+    if(busy)return;busy=true;
+    try{await action();}catch(e){$("progress").textContent="FAIL | "+e.message;}finally{busy=false;}
+}
+function report(){
+    const complete=session.offset===session.size;
+    $("progress").textContent=complete?"EXTERNAL TRANSFER PASS | "+session.size+" bytes | FNV32 "+session.finish():session.offset+" / "+session.size+" bytes";
+}
+$("ignite").onclick=ignite;
+$("start").onclick=()=>external(async()=>{
+    session=null;const h=$("hash").value.trim();
+    if(!/^[a-f0-9]{8}$/i.test(h))throw Error("Expected 8 hex checksum digits");
+    session=await receiver(Number($("size").value),parseInt(h,16));report();
+});
+$("append").onclick=()=>external(async()=>{
+    if(!session)throw Error("Start first");
+    const data=decode($("chunk").value.trim());session.append(data);$("chunk").value="";report();
+});
+$("file").onchange=()=>external(async()=>{
+    if(!session||session.offset)throw Error("Start a fresh transfer first");
+    const file=$("file").files[0];if(!file||file.size!==session.size)throw Error("File size mismatch");
+    for(let offset=0;offset<file.size;offset+=CHUNK)session.append(new Uint8Array(await file.slice(offset,offset+CHUNK).arrayBuffer()));
+    report();
+});
+</script>
+</html>

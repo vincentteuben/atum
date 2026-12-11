@@ -2,6 +2,7 @@
 #include "atum.h"
 #ifdef ATUM_FLAME
 #include "flame.h"
+#include "transfer.h"
 #endif
 
 int main(void)
@@ -17,7 +18,8 @@ int main(void)
     }
     printf("\n0x%04X | CPU + RAM\nLeave a sparkle.\n", (unsigned)result);
     #ifdef ATUM_FLAME
-    return flame_run();
+    if (flame_run()) return 1;
+    return atum_transfer_test();
     #else
     return 0;
     #endif

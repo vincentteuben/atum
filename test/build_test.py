@@ -41,5 +41,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert r.returncode == 1 and not r.stdout
     for target in ('ipad', 'llm'):
         r = run(target)
-        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'Open .pio/build/{target}/spark.html in the target host.']
+        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'Open .pio/build/{target}/spark.html or transfer.html in the target host.']
     print('BUILD TEST PASS | native auto-run, build failure, exit status, target selection')

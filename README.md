@@ -107,6 +107,29 @@ Physical acceptance: disconnect/reconnect power, then observe PASS, and
 repeat after RESET. CI only compiles the target; it cannot certify hardware.
 No claim of LCD output or PSRAM performance until subsequent stages.
 
+## ESP32-S3 / FLAME (stage 1)
+
+```sh
+pio run -e esp32s3-flame -t upload
+pio device monitor -e esp32s3-flame
+```
+
+The existing UART0 SPARK test runs first. This separate environment enables
+Octal PSRAM (qio_opi SDK memory profile) and checks actual external RAM
+allocations. The same C FLAME and transfer functions exercise 1 KiB and
+2 KiB bitmaps with independent expansion checks, guards and corruption
+recovery; 512 KiB with 128 x 4096-byte chunks and the pinned FNV-1a
+0x18465AA7, bounds rejection and corruption detection; 100 complete
+transfers; and optional 512 KiB / 1 / 2 / 4 / 6 MiB address-pattern tests.
+Optional allocation shortages are reported, not counted as passes; any
+allocated buffer readback error fails acceptance. Timings use esp_timer,
+with separate sequential write/read/verify measurements; transfer timing
+includes data generation and scheduling yields. These are local PSRAM
+measurements, not external UART throughput or LCD FPS. No display driver.
+Reset the board with the monitor open for full results; the final status
+repeats with SPARK every three seconds. CI builds only, hardware acceptance
+requires actual serial output.
+
 ## FLAME — binary transfer
 
 Native Ubuntu/Windows builds run the same bounded C receiver against a deterministic

@@ -20,6 +20,10 @@ static constexpr uint8_t expected[] = {
 };
 static_assert(sizeof(expected) == ATUM_LOGO_SIZE, "SPARK oracle size");
 static bool passed;
+#ifdef ATUM_FLAME_ESP32S3
+void atum_esp32s3_flame_run(bool spark_ok);
+void atum_esp32s3_flame_report();
+#endif
 
 static bool verify_spark()
 {
@@ -59,6 +63,9 @@ void setup()
     Serial.begin(115200);
     passed = verify_spark();
     report();
+#ifdef ATUM_FLAME_ESP32S3
+    atum_esp32s3_flame_run(passed);
+#endif
 }
 
 void loop()
@@ -66,5 +73,8 @@ void loop()
     // Repeat the report, not the test, so late-opening monitors see the result.
     delay(3000);
     report();
+#ifdef ATUM_FLAME_ESP32S3
+    atum_esp32s3_flame_report();
+#endif
 }
 #endif

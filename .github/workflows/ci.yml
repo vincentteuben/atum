@@ -91,6 +91,7 @@ jobs:
           assert bytes(int(x, 16) for x in re.findall(r'0x[0-9a-f]{2}', oracle)) == logo_bytes()
           PY
       - run: pio run -e esp32s3
+      - run: pio run -e esp32s3-flame
       - uses: actions/upload-artifact@v4
         with:
           name: ATUM-SPARK-esp32s3
@@ -99,4 +100,13 @@ jobs:
             .pio/build/esp32s3/firmware.bin
             .pio/build/esp32s3/bootloader.bin
             .pio/build/esp32s3/partitions.bin
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-FLAME-esp32s3
+          include-hidden-files: true
+          path: |
+            .pio/build/esp32s3-flame/firmware.bin
+            .pio/build/esp32s3-flame/bootloader.bin
+            .pio/build/esp32s3-flame/partitions.bin
           if-no-files-found: error

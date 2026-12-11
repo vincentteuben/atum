@@ -25,3 +25,5 @@ print(out / "spark.html")
 subprocess.check_call([sys.executable, str(ROOT / "tools/wasm_hd.py"), name], cwd=ROOT)
 
 subprocess.check_call([sys.executable, str(ROOT / "tools/wasm_transfer.py"), name], cwd=ROOT)
+
+subprocess.check_call(["sh",str(ROOT / "tools/build_wasm_burner.sh"),str(out)],cwd=ROOT)

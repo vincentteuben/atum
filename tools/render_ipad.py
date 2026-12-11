@@ -22,5 +22,5 @@ page = (out / "flame.html").read_text(encoding="utf-8")
 assert page.count("button.onclick=ignite;") == 1
 page = page.replace("button.onclick=ignite;",
                     "button.onclick=ignite;\nrequestAnimationFrame(() => ignite());")
-page = page.replace("</html>", '<p><a style="color:#aaa" href="transfer.html">Binary transfer test</a></p>\n</html>')
+page = page.replace("</html>", '<p><a style="color:#aaa" href="transfer.html">Binary transfer test</a> · <a style="color:#ffb52c" href="burner.html">BURNER</a></p>\n</html>')
 (out / "index.html").write_text(page, encoding="utf-8")

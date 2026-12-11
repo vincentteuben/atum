@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATUM / BURNER</title>
+<div style="background:#05070c;color:#eee;font:16px monospace;padding:24px;border-radius:12px">
+<h2>ATUM / BURNER</h2><p>Native C++ bootloader · WASM target</p>
+<button id="install" style="padding:12px;background:#ffb52c">IGNITE BURNER</button>
+<button id="boot" style="padding:12px">BOOT STORED KERNEL</button>
+<pre id="log" style="white-space:pre-wrap">Ready. Installation is explicit; reload and boot again to test persistence.</pre>
+</div><script>
+__RUNTIME__
+const wasm=Uint8Array.from(atob("__BURNER__"),c=>c.charCodeAt(0));
+const image=Uint8Array.from(atob("__KERNEL__"),c=>c.charCodeAt(0));
+const log=document.getElementById("log");
+function start(install){
+    try{
+        const store=atumStore(localStorage,"ATUM:BURNER:v1");
+        const b=atumBootloader(wasm,store);
+        const lines=[];
+        function check(ok,msg){if(!ok)throw Error(msg);lines.push("PASS | "+msg);log.textContent=lines.join("\n")}
+        check(b.capacity()===1048576,"Persistent address space");
+        if(install){
+            check(b.tx(0x37)===1&&b.rx()===0x37,"TX / RX loopback 0x37");
+            check(b.write(0,0x13)===1&&b.read(0)===0x13,"Persistent byte write/read");
+            check(store.install(256,image),"Kernel installed into persistent memory");
+        }else check(b.read(0)===0x13,"Stored byte read");
+        const result=b.boot(256);
+        check(result!==null&&result.result===42,"Independent WASM kernel returned 42");
+        log.textContent+="\nBURNER PASS\nLeave a sparkle.";
+    }catch(e){log.textContent+="\nFAIL | "+e.message}
+}
+document.getElementById("install").onclick=()=>start(true);
+document.getElementById("boot").onclick=()=>start(false);
+</script>

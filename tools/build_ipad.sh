@@ -12,20 +12,22 @@ compile() {
         -Wl,--export=atum_bitmap -Wl,--export-memory -Wl,--strip-all "$@"
 }
 
-echo "[1/4] SPARK"
+echo "[1/5] SPARK"
 compile src/spark.c src/flame.c tools/wasm_flame.c \
     -Wl,--export=atum_flame -Wl,--export=atum_flame_ram -o "$out/spark.wasm"
 
-echo "[2/4] FLAME"
+echo "[2/5] FLAME"
 compile src/spark.c tools/flame_hd.c \
     -Wl,--export=atum_flame_copy -Wl,--export=__heap_base -o "$out/flame.wasm"
 
-echo "[3/4] Binary transfer"
+echo "[3/5] Binary transfer"
 compile src/spark.c src/transfer.c \
     -Wl,--export=atum_receive -Wl,--export=atum_checksum \
     -Wl,--export=__heap_base -o "$out/transfer.wasm"
 
-echo "[4/4] Browser application"
+echo "[4/5] BURNER"
+sh tools/build_wasm_burner.sh "$out"
+echo "[5/5] Browser application"
 python3 tools/render_ipad.py
 
 if [ "${ATUM_NO_OPEN:-0}" = 1 ]; then

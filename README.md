@@ -9,7 +9,7 @@ SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
 FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application or display.
 The original 1K/2K bitmap tests remain regressions. A verified full-colour logo is the visual FLAME acceptance target.
-BURNER implements the six-operation Bootloader interface on NULL, Ubuntu and Windows. Browser BURNER is a separate target.
+BURNER implements the six-operation Bootloader interface on NULL, Ubuntu and Windows. iPad and LLM use the WASM BURNER implementation (real-device storage acceptance pending).
 No application dependencies.
 
 ## Build
@@ -110,12 +110,29 @@ its header and CRC32, loads it and executes it. No statically linked kernel.
 The kernel returns 42; a second process tests persistence and kernel boot.
 
 Image v1: 20 little-endian header bytes: magic BOOT (4), version (u16 = 1),
-CPU/ABI (u16: 1 = Linux x86-64, 2 = Linux AArch64, 3 = Windows x64), payload size (u32), entry offset (u32),
+CPU/ABI (u16: 1 = Linux x86-64, 2 = Linux AArch64, 3 = Windows x64, 4 = WASM32), payload size (u32), entry offset (u32),
 IEEE CRC32 of payload (u32). Payload is flat native code with no imports or
 relocations, entry signature int32_t(void). No automatic boot strategy.
 Only use trusted local images; CRC32 is not authentication or isolation.
 No physical radio, power-loss transaction guarantee, OTA or A/B yet.
 The host acceptance image is trusted local code; never load untrusted images.
+
+## BURNER / iPad + LLM
+
+`sh build.sh ipad` builds BURNER locally and links it from the FLAME page.
+`pio run -e llm` produces an exact self-contained `burner.html` in the
+LLM output; CI publishes the ATUM-BURNER-web artifact. Click IGNITE BURNER
+to install the independently compiled kernel, then reload and click
+BOOT STORED KERNEL. C++ implements the exact six-operation contract,
+including header and CRC32 verification. The host provides synchronous
+persistent byte storage and execution of the verified WASM payload.
+WASM v1 uses machine ID 4 and entry offset zero; the default entry is the
+exported `kernel()`. A caller may explicitly supply a target execution
+adapter; ATUM does not contain application-specific imports.
+LocalStorage is origin-scoped and may be denied, cleared or evicted.
+Storage failure fails BURNER rather than falling back to RAM. CI tests
+a file-backed host store across separate processes; real iPad/LLM storage
+must still be accepted. TX/RX is local loopback, not physical radio.
 
 ## Boot from an LLM
 

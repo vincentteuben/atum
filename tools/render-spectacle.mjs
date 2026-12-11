@@ -27,7 +27,9 @@ writeFileSync("payload/spectacle.gzip.b64",packed+"\n");
 let html=read(launcher);
 const replace=(a,b)=>{if(!html.includes(a))throw Error("Demo launcher contract changed: "+a.slice(0,70));html=html.replace(a,()=>b)};
 const section=(a,b,replacement)=>{const start=html.indexOf(a),end=html.indexOf(b,start+1);if(start<0||end<0)throw Error("Demo section missing "+a);html=html.slice(0,start)+replacement+html.slice(end)};
-section('<a href=', '<button id="retry">', `<p>ATUM · paste verified packet JSON, an array of packets, or the complete original gzip Base64. No download or file picker.</p>
+section('<a href=', '<button id="retry">', `<button id="direct" style="display:block;width:100%;box-sizing:border-box;min-height:54px;margin:8px 0;padding:14px 10px;border:1px solid #86efac;border-radius:8px;font:700 16px system-ui;touch-action:manipulation;cursor:pointer;background:#166534;color:#fff;">Install &amp; play SPECTACLE</button>
+<p>One tap downloads the public pinned module, verifies it and plays. Manual packet transport is optional.</p>
+<p>Manual fallback: paste verified packet JSON, an array of packets, or the complete original gzip Base64.</p>
 <progress id="chunks" value="0" max="${packets.length}"></progress><p id="count"></p>
 <textarea id="packet" rows="4" style="width:100%;box-sizing:border-box" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
 <button id="paste">Paste from clipboard</button>
@@ -71,6 +73,16 @@ $("paste").disabled=typeof navigator.clipboard?.readText!=="function";
 $("paste").onclick=()=>run(async()=>{const value=await navigator.clipboard.readText();transport.parse(value);$("packet").value=value});
 $("save").onclick=()=>run(async()=>{const p=await transport.accept(transport.parse($("packet").value));$("packet").value="";show(p);$("message").textContent="Verified packets saved"});
 $("finish").onclick=()=>run(async()=>{const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance)});
+$("direct").onclick=()=>run(async()=>{
+ if(typeof fetch!=="function")throw Error("Direct network unavailable in this host; use manual transport");
+ $("message").textContent="Loading verified SPECTACLE…";
+ const response=await fetch("https://raw.githubusercontent.com/vincentteuben/atum/b634375f41496c37164a37af443dd4d847836a82/payload/spectacle.gzip.b64",{credentials:"omit",redirect:"error",cache:"no-store"});
+ if(!response.ok)throw Error("SPECTACLE download failed: HTTP "+response.status);
+ const value=await response.text();
+ const packets=transport.parse(value);
+ const p=await transport.accept(packets);show(p);
+ const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance);
+});
 $("retry").onclick=auto;
 `);
 replace("Looking for verified Demo module...","Looking for ATUM spectacle-v1...");
@@ -91,7 +103,8 @@ replace("$(\"finish\").disabled=!p.complete;","$(\"finish\").disabled=!p.complet
 replace("$(\"paste\").disabled=typeof navigator.clipboard?.readText!==\"function\";","$(\"paste\").disabled=typeof navigator.clipboard?.readText!==\"function\";\n $(\"paste\").style.opacity=$(\"paste\").disabled?\".45\":\"1\";");
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new Script(script);
-if(/\bfetch\(|type="file"|SPECTACLE_DEMO/.test(html))throw Error("Unexpected transport");
+if(typeUnsafe(html))throw Error("Unexpected transport");
+function typeUnsafe(s){return /type="file"|SPECTACLE_DEMO/.test(s)||(s.match(/\bfetch\(/g)||[]).length!==1;}
 writeFileSync("demo/spectacle-managed.html",html);
 // Execute the exact adapter against the authentic binary and render a real frame.
 const runtime=script.split("// BEGIN RUNTIME")[1].split("// END RUNTIME")[0];

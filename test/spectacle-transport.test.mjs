@@ -22,7 +22,7 @@ for(let i=0;i<packets.length;i+=16){
 const source=read("demo/spectacle-managed.html").match(/<script>([\s\S]*?)<\/script>/)[1];
 const program=new Script(source);
 const data=new Map([["stage0-v1",{bytes:new Uint8Array(67)}]]);
-let writes=0,frames=0,clipboardReads=0;
+let writes=0,frames=0,clipboardReads=0,networkReads=0,networkMode="valid";
 const mock={open(name){
  assert.equal(name,"ATUM_BOOT");
  const req={};queueMicrotask(()=>{
@@ -47,7 +47,7 @@ async function mount(){
   getContext(){return {createImageData(w,h){assert.equal(w,1280);assert.equal(h,720);return {data:new Uint8ClampedArray(w*h*4)}},putImageData(img){assert.equal(img.data.length,1280*720*4);assert.ok(img.data.some((v,i)=>i%4!==3&&v!==0));frames++}}}
  }}};
  document.getElementById("packet");
- await program.runInNewContext({document,indexedDB:mock,WebAssembly,Uint8Array,ArrayBuffer,Blob,Response,DecompressionStream,atob,crypto:webcrypto,performance,DataView,navigator:{clipboard:{async readText(){clipboardReads++;return clipboard}}},requestAnimationFrame(){}});
+ await program.runInNewContext({document,indexedDB:mock,WebAssembly,Uint8Array,ArrayBuffer,Blob,Response,DecompressionStream,atob,crypto:webcrypto,performance,DataView,navigator:{clipboard:{async readText(){clipboardReads++;return clipboard}}},requestAnimationFrame(){},fetch:async(url,options)=>{networkReads++;assert.match(url,/^https:\/\/raw\.githubusercontent\.com\/vincentteuben\/atum\/[a-f0-9]{40}\/payload\/spectacle\.gzip\.b64$/);assert.equal(options.credentials,"omit");assert.equal(options.redirect,"error");if(networkMode==="blocked")throw Error("Network blocked");return {ok:true,text:async()=>networkMode==="corrupt"?packed.slice(0,-4):packed}}});
  return nodes;
 }
 let ui=await mount();assert.match(ui.count.textContent,/^0 \/ 128/);assert.equal(writes,0);assert.equal(clipboardReads,0);
@@ -65,3 +65,13 @@ assert.deepEqual(Buffer.from(data.get("spectacle-v1").bytes),binary);
 assert.equal(data.get("stage0-v1").bytes.length,67);
 const installed=writes,first=frames;ui=await mount();assert.match(ui.status.textContent,/SHA-256 PASS/);assert.equal(writes,installed);assert.ok(frames>first);
 console.log("PASS | Android 1+4 path, 16-packet batches, corruption rejection, resume, duplicate, explicit install, authentic RGB565 frame and read-only reboot (mock host)");
+
+assert.equal(networkReads,0);
+data.delete("spectacle-v1");data.delete("transfer:"+expected.id);
+ui=await mount();const emptyWrites=writes;assert.equal(networkReads,0);
+networkMode="blocked";await ui.direct.onclick();assert.match(ui.message.textContent,/Network blocked/);assert.equal(writes,emptyWrites);
+networkMode="corrupt";await ui.direct.onclick();assert.match(ui.message.textContent,/length mismatch/);assert.equal(writes,emptyWrites);
+networkMode="valid";await ui.direct.onclick();assert.match(ui.status.textContent,/SHA-256 PASS/);
+assert.deepEqual(Buffer.from(data.get("spectacle-v1").bytes),binary);
+const directWrites=writes,directReads=networkReads;ui=await mount();assert.match(ui.status.textContent,/SHA-256 PASS/);assert.equal(writes,directWrites);assert.equal(networkReads,directReads);
+console.log("PASS | one-click explicit direct install/play, blocked/corrupt network fails closed, warm launch does not fetch");

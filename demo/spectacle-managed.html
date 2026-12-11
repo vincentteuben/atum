@@ -5,7 +5,9 @@
 <div>RAITH / RASTA / KEHMRA · THE TEN CHAPTERS</div>
 <div id="message" role="status">Looking for ATUM spectacle-v1...</div>
 <div id="install" hidden style="width:100%;max-width:520px;box-sizing:border-box">
-<p>ATUM · paste verified packet JSON, an array of packets, or the complete original gzip Base64. No download or file picker.</p>
+<button id="direct" style="display:block;width:100%;box-sizing:border-box;min-height:54px;margin:8px 0;padding:14px 10px;border:1px solid #86efac;border-radius:8px;font:700 16px system-ui;touch-action:manipulation;cursor:pointer;background:#166534;color:#fff;">Install &amp; play SPECTACLE</button>
+<p>One tap downloads the public pinned module, verifies it and plays. Manual packet transport is optional.</p>
+<p>Manual fallback: paste verified packet JSON, an array of packets, or the complete original gzip Base64.</p>
 <progress style="width:100%;height:16px;accent-color:#86efac" id="chunks" value="0" max="128"></progress><p id="count" style="overflow-wrap:anywhere;font-size:13px;margin:8px 0"></p>
 <textarea id="packet" rows="4" style="display:block;width:100%;box-sizing:border-box;min-height:96px;padding:10px;border:1px solid #b7a16d;border-radius:8px;background:#17121f;color:#ffe4ad;font:16px monospace" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
 <button id="paste" style="display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#302638;color:#ffe4ad;">Paste from clipboard</button>
@@ -314,6 +316,16 @@ $("paste").disabled=typeof navigator.clipboard?.readText!=="function";
 $("paste").onclick=()=>run(async()=>{const value=await navigator.clipboard.readText();transport.parse(value);$("packet").value=value});
 $("save").onclick=()=>run(async()=>{const p=await transport.accept(transport.parse($("packet").value));$("packet").value="";show(p);$("message").textContent="Verified packets saved"});
 $("finish").onclick=()=>run(async()=>{const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance)});
+$("direct").onclick=()=>run(async()=>{
+ if(typeof fetch!=="function")throw Error("Direct network unavailable in this host; use manual transport");
+ $("message").textContent="Loading verified SPECTACLE…";
+ const response=await fetch("https://raw.githubusercontent.com/vincentteuben/atum/b634375f41496c37164a37af443dd4d847836a82/payload/spectacle.gzip.b64",{credentials:"omit",redirect:"error",cache:"no-store"});
+ if(!response.ok)throw Error("SPECTACLE download failed: HTTP "+response.status);
+ const value=await response.text();
+ const packets=transport.parse(value);
+ const p=await transport.accept(packets);show(p);
+ const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance);
+});
 $("retry").onclick=auto;
 return auto();
 })();

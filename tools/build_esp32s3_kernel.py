@@ -1,6 +1,6 @@
 """Build two independent, relocation-free Xtensa kernels before firmware compilation."""
 Import("env")
-import pathlib, struct, subprocess, zlib
+import pathlib, re, struct, subprocess, zlib
 root = pathlib.Path(env.subst("$PROJECT_DIR"))
 build = pathlib.Path(env.subst("$BUILD_DIR")).resolve()
 build.mkdir(parents=True, exist_ok=True)
@@ -17,8 +17,12 @@ for version, source in [(1, "hello.c"), (2, "context.c")]:
     image = build / f"kernel-v{version}.img"
     subprocess.run([tool("gcc"), "-c", "-Os", "-ffreestanding", "-fno-stack-protector",
                     "-fno-asynchronous-unwind-tables", "-fno-unwind-tables",
-                    "-mabi=windowed", "-mtext-section-literals",
+                    "-mtext-section-literals",
                     str(root / "kernel" / source), "-o", str(obj)], check=True)
+    # Espressif GCC 8.4 uses the configured windowed ABI; -mabi is unsupported.
+    disasm = subprocess.check_output([tool("objdump"), "-d", "-j", ".text", str(obj)], text=True)
+    if not re.search(r"\bentry\s", disasm) or not re.search(r"\bretw(?:\.n)?\b", disasm):
+        raise RuntimeError("Kernel does not use the expected Xtensa windowed ABI")
     reloc = subprocess.check_output([tool("objdump"), "-r", "-j", ".text", str(obj)], text=True)
     if "RELOCATION RECORDS" in reloc:
         raise RuntimeError("Kernel .text contains unresolved relocations")

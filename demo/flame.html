@@ -1,0 +1,86 @@
+<div style="background:#080510;color:#e5cc98;padding:16px;border-radius:12px;font:15px system-ui">
+<strong style="font-size:20px">ATUM · FLAME v1 🔥</strong>
+<p>SPARK → FLAME · Native host performance</p>
+<button id="flame-run" style="width:100%;min-height:48px;background:#166534;color:white;border:1px solid #86efac;border-radius:8px;font:bold 16px system-ui">IGNITE FLAME</button>
+<pre id="flame-log" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px monospace">READY · One click · Offline</pre>
+</div>
+<script>
+(()=>{
+const stage0=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,5,3,1,0,2,6,8,1,127,1,65,128,136,4,11,7,22,2,6,109,101,109,111,114,121,2,0,9,97,116,117,109,95,98,111,111,116,0,0,10,7,1,5,0,65,183,38,11]);
+const fixture={"schema":1,"size":1024,"mode":"inline","fnv1a32":"bb5d2f64","base64Chars":1368,"payload":"AGFzbQEAAAABBQFgAAF/AwIBAAUDAQACBggBfwFBgIgECwcWAgZtZW1vcnkCAAlhdHVtX2Jvb3QAAAoHAQUAQbcmCwC6BwAZPjq1HzfQvzm47rTTPLhfit59P7/e2KIcSeqO4XSmmmtBx3p+fq7fnXMptHZlPabbdM79fUQPaHflKbiUmC7AU8/i7LCrLL3Lt8fAhyt2AQWf++CEpIbYG2zxaRwJD/gbDO3dyqG9Qp0M3r+pNeBVT7PXeINlu48WuzAbTeEdweV4mdhyrK4txo0vkZB4XXR0GcL0dy4x7CsDFgb6EIWimSTTscgAx/ymg0y+5ghR8++1EK8NhoqTLmXphivWSbX+NqzN5/buGKwGwHX9GC6KuhpaMPn/AkHxtkRq2CMT6sSwoMKuJLf2uKBloti1kQyvbrw9gdaTMhmJCO5yzGqT9sWwhxiScK03Cc59Uv0LeTT8qNMD4Ng1fifnHaQGunCZq+/4BGcuW1JxBbMeWMp63p0XUMTooWibi+DuMZndF4Cb+GMvsxC74ZQXY6dfWeKilS1fS16hdG7rVjjdjxZNTbHSRhub348va15EkjEROBZ8EfWJZ2A+S3zXO/ySl96mJJYpngx+iOIilptRPiuySr6uQUncleROF/WJOMxHd6ctvuAtacmomVuJ7Slf0VLPrCZB5PWQoAwsaGE05+LpbHfJNXmIKkAiu55VBAJIMALG/l7sV67fheuDNgDriYFYLu79DbuhYmj4eayNVHToxEezaH8yvr4V9l8VyzqPVUwxjCQqyJ4cFjwIWtt3xIUta4qe0gamPesfqvqtjMK4BOtXhijfje9MVu4JHtqMMCPrZ0mCBlYE1fxD2myDFxkiBUVBT6mTmvOxlhxMH98bYObhhaQYlxumz+lAV6Joxfo9mS1fR6P91cIC2tTpI0MEJKsqVQkvvIp9rrv4yRVpAndT8VgLNiwYLS03o/VFk6yaV9q0DO7Gk3rfuK8tH8VgkgCxwAn2tnBGUoSa/jO9CKi2ZIj+Gw6q+FYcoOzCi1J8U7oHQ7EdAC11XRMJtQdzNXz7GWlsVKe6ZuRlIQSsvvv7IrAKHpjEZ+j/SAmMwJVoZNyo1jMj72uruDt/6AolK4+AqzJcTQywO3x6BkjEkgU1rOw7LZa23D7R3Iu4mA5oqKDlqSaWnmHJDlZkk/FvWWgOt5GL8kKCMcsqaVi/MmJfuwYFb5cWqQfFi+ieoQSf8XZJ//c1iNyeWf6mF49lkRULB2lVHpbMuPSIt9+KVvv6YxcU4FT6YjSHgYaPO8iRDgOpLiuh0CkhNb7R9JB7ydDC9eSRTDypOMeyI9i1ZGhXfeeoMqb3rzYAN8FPciM7gcqgmxHIdw=="};
+const button=document.getElementById("flame-run"), out=document.getElementById("flame-log");
+const now=()=>performance.now(), fmt=n=>n.toFixed(2), MiB=1048576;
+function fnv(bytes){let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619)>>>0;return h.toString(16).padStart(8,"0")}
+function check(v,msg){if(!v)throw Error(msg)}
+function median(a){return [...a].sort((a,b)=>a-b)[Math.floor(a.length/2)]}
+function rate(bytes,ms){return ms>0?fmt(bytes/MiB/(ms/1000))+" MiB/s":"below timer resolution"}
+async function compile(bytes){const m=await WebAssembly.compile(bytes);check(WebAssembly.Module.imports(m).length===0,"Unexpected imports");return m}
+function boot(i){const v=i.exports.atum_boot();check(v===0x1337,"Boot contract mismatch: "+v);return v}
+function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error||Error("IDB request failed"));r.onblocked=()=>no(Error("IDB blocked"))})}
+function tx(db,mode,op){return new Promise((ok,no)=>{const t=db.transaction("bench",mode);let value;const r=op(t.objectStore("bench"));r.onsuccess=()=>{value=r.result};t.oncomplete=()=>ok(value);t.onerror=t.onabort=()=>no(t.error||Error("IDB transaction failed"))})}
+async function storage(data){
+ const name="ATUM_FLAME_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+ let db,opening,created=false,abandoned=false;
+ try{
+  let t=now();opening=indexedDB.open(name,1);
+  opening.onupgradeneeded=()=>{if(abandoned){opening.transaction.abort();return}opening.result.createObjectStore("bench");created=true};
+  db=await new Promise((ok,no)=>{opening.onsuccess=()=>{if(abandoned)opening.result.close();else ok(opening.result)};opening.onerror=()=>no(opening.error);opening.onblocked=()=>{abandoned=true;no(Error("IDB blocked"))}});
+  const open=now()-t;
+  t=now();await tx(db,"readwrite",s=>s.put(data,"scratch"));const write=now()-t;
+  t=now();const copy=await tx(db,"readonly",s=>s.get("scratch"));const read=now()-t;
+  check(copy instanceof Uint8Array&&copy.length===data.length&&fnv(copy)===fnv(data),"IDB readback mismatch");
+  return {open,write,read};
+ }finally{if(db)db.close();if(created)await req(indexedDB.deleteDatabase(name))}
+}
+button.onclick=async()=>{
+ button.disabled=true;const lines=[];let failures=0,skips=0;
+ const log=s=>{lines.push(s);out.textContent=lines.join("\n")};
+ const section=async(name,fn)=>{try{await fn();log(name+" PASS")}catch(e){failures++;log(name+" FAIL: "+(e.message||e))}};
+ const start=now();
+ log("FLAME v1 | timing in ms | no network");
+ await section("SPARK",async()=>{
+  check(stage0.length===67&&fnv(stage0)==="c8023eeb","Stage 0 bytes corrupted");
+  let t=now();const m=await compile(stage0),compileMs=now()-t;
+  t=now();const i=await WebAssembly.instantiate(m,{}),instantiateMs=now()-t;
+  t=now();const v=boot(i),callMs=now()-t;
+  log("Boot 0x"+v.toString(16).toUpperCase()+" | 67 B | zero imports");
+  log("First compile "+fmt(compileMs)+" | instantiate "+fmt(instantiateMs)+" | call "+fmt(callMs));
+  const times=[];
+  for(let n=0;n<21;n++){t=now();boot(await WebAssembly.instantiate(m,{}));times.push(now()-t)}
+  log("Warm instantiate+boot median (21): "+fmt(median(times)));
+  const count=1000000;let sum=0;t=now();for(let n=0;n<count;n++)sum+=i.exports.atum_boot();
+  const elapsed=now()-t;check(sum===count*v,"WASM call checksum");
+  log("1M WASM calls: "+fmt(elapsed)+" ms | "+(elapsed>0?Math.round(count/(elapsed/1000))+" calls/s":"below timer resolution"));
+ });
+ await section("INLINE TRANSPORT",async()=>{
+  check(fixture.payload.length===1368,"Fixture Base64 length mismatch");
+  let t=now();const bytes=Uint8Array.from(atob(fixture.payload),c=>c.charCodeAt(0)),decode=now()-t;
+  t=now();check(bytes.length===1024&&fnv(bytes)==="bb5d2f64","Fixture checksum mismatch");const verify=now()-t;
+  t=now();boot(await WebAssembly.instantiate(await compile(bytes),{}));const execute=now()-t;
+  log("1024 B received fixture | FNV bb5d2f64");
+  log("Decode "+fmt(decode)+" | verify "+fmt(verify)+" | compile+boot "+fmt(execute));
+ });
+ let data;
+ await section("LOCAL CONTROL",async()=>{
+  data=new Uint8Array(MiB);let x=0x1337;
+  for(let n=0;n<data.length;n++){x^=x<<13;x^=x>>>17;x^=x<<5;data[n]=x&255}
+  let t=now(),h;for(let n=0;n<8;n++)h=fnv(data);let elapsed=now()-t;
+  log("FNV 8 x 1 MiB: "+rate(8*MiB,elapsed)+" | "+h);
+  let copy=new Uint8Array(MiB);t=now();for(let n=0;n<64;n++)copy.set(data);elapsed=now()-t;
+  check(fnv(copy)===h,"Memory copy mismatch");log("Copy 64 x 1 MiB: "+rate(64*MiB,elapsed));
+  if(globalThis.crypto?.subtle){
+   t=now();const digest=await globalThis.crypto.subtle.digest("SHA-256",data);elapsed=now()-t;
+   check(digest.byteLength===32,"SHA-256 length");log("SHA-256 1 MiB: "+rate(MiB,elapsed));
+  }else{skips++;log("SHA-256 SKIP: unavailable")}
+ });
+ if(typeof indexedDB==="undefined"||!data){skips++;log("INDEXEDDB SKIP: unavailable")}else await section("INDEXEDDB",async()=>{
+  const r=await storage(data);log("Scratch DB open "+fmt(r.open)+" | write "+fmt(r.write)+" | read "+fmt(r.read));
+  log("1 MiB write "+rate(MiB,r.write)+" | read "+rate(MiB,r.read)+" | readback verified | scratch DB removed");
+ });
+ log("Elapsed: "+fmt(now()-start)+" ms");
+ log(failures?"FLAME FAIL ("+failures+" failed)":skips?"FLAME PARTIAL ("+skips+" skipped)":"FLAME PASS");
+ log("Local timings only; LLM generation/transport latency not measured.");
+ button.disabled=false;
+};
+})();
+</script>

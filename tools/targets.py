@@ -11,3 +11,7 @@ def spark(target, source, env):
 env.AddCustomTarget("check", None, check, title="SPARK native tests")
 if env.subst("$PIOENV") in ("ipad", "llm"):
     env.AddCustomTarget("spark", None, spark, title="SPARK WebAssembly")
+
+if env.subst("$PIOENV") == "null":
+    subprocess.check_call([sys.executable, str(root / "tools/build_kernel.py"),
+                           str(root / ".pio/build/null/kernel.img")], cwd=root)

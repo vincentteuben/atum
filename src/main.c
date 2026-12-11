@@ -6,7 +6,7 @@
 #include "flame_image.h"
 #endif
 #ifdef ATUM_BURNER_NULL
-#include "target/null/burner.h"
+int atum_native_burner_run(const char *path, const char *image);
 #endif
 
 int main(int argc, char **argv)
@@ -28,7 +28,7 @@ int main(int argc, char **argv)
     /* Only NULL has BURNER capabilities at this stage. */
     (void)argv;
     if (argc != 1) return 1;
-    return atum_null_burner_run(".pio/build/null/burner.nv");
+    return atum_native_burner_run(".pio/build/null/burner.nv", ".pio/build/null/kernel.img");
     #else
     if (argc == 3) return flame_image(argv[1], argv[2]);
     if (argc != 1) return 1;

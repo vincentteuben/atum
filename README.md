@@ -9,7 +9,7 @@ SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
 FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application or display.
 The original 1K/2K bitmap tests remain regressions. A verified full-colour logo is the visual FLAME acceptance target.
-BURNER starts with a NULL capability probe. Other targets remain at FLAME.
+BURNER implements the six-operation Bootloader interface on NULL. Other targets remain at FLAME.
 No application dependencies.
 
 ## Build
@@ -97,27 +97,22 @@ The host rasterizes the vector fixture; WASM handles the RAM transfer, not vecto
 The iPad/LLM build also produces `flame.html` and `flame.wasm`.
 The previous 1K/2K regression and SPARK remain unchanged.
 
-## BURNER / NULL — first capability probe
+## BURNER / NULL
 
-    sh build.sh null
+Run `sh build.sh null`. The six-operation C++ interface is in
+`include/Bootloader.h`. NULL uses one-byte nonblocking loopback and a 1 MiB
+file-backed store. Successful byte writes call fsync before returning.
+The build independently compiles kernel/hello.c into a flat position-independent
+native binary; the acceptance runner installs it at address 256, validates
+its header and CRC32, loads it and executes it. No statically linked kernel.
+The kernel returns 42; a second process tests persistence and kernel boot.
 
-Run SPARK and local FLAME first, then test:
-
-- TX/RX: single-byte nonblocking loopback; reject empty reads and full writes.
-- Storage: one byte written, closed, reopened and read from
-  `.pio/build/null/burner.nv`. This is a test file, not application storage.
-- Boot: call a separate, statically linked Hello World entry point, after the
-  previous checks pass. The kernel does not include ATUM headers.
-  Its return code is passed back unchanged by the generic boot function.
-
-Unit tests exercise all 256 byte values, invalid inputs, full/empty loopback,
-missing/empty/oversized files, and single invocation of a test kernel.
-A second independent process reads the persistent byte written by the first.
-These are real native CPU and file operations, not hardware radio tests.
-No claim of power-loss safety, atomic updates, image authentication,
-dynamic binary execution, OTA or A/B boot yet. NULL uses the existing local
-FLAME receiver test; external transfer remains separate.
-No application or Radio repository dependency is introduced.
+Image v1: 20 little-endian header bytes: magic BOOT (4), version (u16 = 1),
+CPU (u16: 1 = x86-64, 2 = AArch64), payload size (u32), entry offset (u32),
+IEEE CRC32 of payload (u32). Payload is flat native code with no imports or
+relocations, entry signature int32_t(void). No automatic boot strategy.
+Only use trusted local images; CRC32 is not authentication or isolation.
+No physical radio, power-loss transaction guarantee, OTA or A/B yet.
 
 ## Boot from an LLM
 

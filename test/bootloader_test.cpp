@@ -1,0 +1,48 @@
+#include "target/posix/bootloader.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <iterator>
+#include <vector>
+
+int main(int argc, char** argv)
+{
+    assert(argc == 4);
+    PosixBootloader adapter(argv[2]);
+    Bootloader& b = adapter;
+    uint8_t byte = 0x55;
+    int32_t result = -99;
+    assert(b.capacity() == 1024u * 1024u);
+    if (!std::strcmp(argv[1], "read")) {
+        assert(b.read(0, &byte) && byte == 0xa7);
+        assert(b.boot(256, &result) && result == 42);
+        std::puts("PASS | persistent byte and independently loaded kernel after process restart");
+        return 0;
+    }
+    assert(!std::strcmp(argv[1], "write"));
+    assert(!b.rx(&byte) && byte == 0x55);
+    for (unsigned i = 0; i < 256; ++i) {
+        assert(b.tx(i) && !b.tx(i) && !b.rx(nullptr));
+        assert(b.rx(&byte) && byte == i && !b.rx(&byte));
+        assert(b.write(i, i) && b.read(i, &byte) && byte == i);
+    }
+    assert(!b.write(b.capacity(), 0) && !b.read(b.capacity(), &byte));
+    assert(!b.read(0, nullptr));
+    assert(b.write(0, 0xa7));
+    std::ifstream in(argv[3], std::ios::binary);
+    std::vector<uint8_t> image((std::istreambuf_iterator<char>(in)), {});
+    assert(image.size() > 20);
+    const auto install = [&]() {
+        for (uint32_t i = 0; i < image.size(); ++i) assert(b.write(256+i, image[i]));
+    };
+    install();
+    assert(!b.boot(256, nullptr) && !b.boot(b.capacity(), &result) && result == -99);
+    for (unsigned offset : {0u, 4u, 6u, 8u, 12u, 16u, 20u}) {
+        assert(b.write(256+offset, image[offset] ^ 0xff));
+        assert(!b.boot(256, &result) && result == -99);
+        assert(b.write(256+offset, image[offset]));
+    }
+    assert(b.boot(256, &result) && result == 42);
+    std::puts("PASS | TX/RX all bytes, durable storage, bounds, header/CRC rejection, native kernel");
+}

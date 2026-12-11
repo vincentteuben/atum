@@ -31,7 +31,7 @@ case "$target" in
     windows)
         image="$PWD/.pio/build/windows/flame.bmp"
         rm -f "$image"
-        .pio/build/windows/program.exe design/flame_logo_512x512_RGB565.bin "$image"
+        .pio/build/windows/program.exe design/flame_logo_512x512_RGB565.bin "$image" --burner .pio/build/windows/bootloader.nv .pio/build/windows/kernel.img
         if [ "${ATUM_NO_OPEN:-0}" != 1 ]; then
             cmd.exe //c start "" "$(cygpath -w "$image")"
         else

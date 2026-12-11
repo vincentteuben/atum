@@ -6,7 +6,7 @@
 #include "transfer.h"
 #include "flame_image.h"
 #endif
-#if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU)
+#if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU) || defined(ATUM_BURNER_WINDOWS)
 int atum_native_burner_run(const char *path, const char *image);
 #endif
 
@@ -36,6 +36,14 @@ int main(int argc, char **argv)
         if (strcmp(argv[3], "--burner") || flame_image(argv[1], argv[2])) return 1;
     } else if (argc != 1) return 1;
     return atum_native_burner_run(".pio/build/ubuntu/bootloader.nv", ".pio/build/ubuntu/kernel.img");
+    #elif defined(ATUM_BURNER_WINDOWS)
+    if (argc == 3) return flame_image(argv[1], argv[2]);
+    if (argc == 6) {
+        if (strcmp(argv[3], "--burner") || flame_image(argv[1], argv[2])) return 1;
+        return atum_native_burner_run(argv[4], argv[5]);
+    }
+    if (argc != 1) return 1;
+    return atum_native_burner_run(".pio/build/windows/bootloader.nv", ".pio/build/windows/kernel.img");
     #else
     if (argc == 3) return flame_image(argv[1], argv[2]);
     if (argc != 1) return 1;

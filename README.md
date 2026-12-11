@@ -9,7 +9,7 @@ SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
 FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application or display.
 The original 1K/2K bitmap tests remain regressions. A verified full-colour logo is the visual FLAME acceptance target.
-BURNER implements the six-operation Bootloader interface on NULL and Ubuntu. Other targets remain at FLAME.
+BURNER implements the six-operation Bootloader interface on NULL, Ubuntu and Windows. Browser BURNER is a separate target.
 No application dependencies.
 
 ## Build
@@ -31,7 +31,7 @@ against the original PNG, including corruption and guard bytes.
 
 ## Windows / no compiler
 
-Download the `ATUM-FLAME-win64` artifact from a successful [GitHub Actions run](https://github.com/vincentteuben/atum/actions), extract the ZIP, and double-click `START-ATUM.cmd`. The package contains the native executable and original RGB565 bytes, not a pre-rendered preview. No compiler or additional runtime installation is needed for the MinGW x64 build. The executable is unsigned; respect host security policies. Use `START-ATUM.cmd --no-open` for a headless test.
+Download the `ATUM-FLAME-win64` artifact from a successful [GitHub Actions run](https://github.com/vincentteuben/atum/actions), extract the ZIP, and double-click `START-ATUM.cmd`. The package contains the native executable, original RGB565 bytes and independent kernel.img, not a pre-rendered preview. No compiler or additional runtime installation is needed for the MinGW x64 build. The executable is unsigned; respect host security policies. Use `START-ATUM.cmd --no-open` for a headless test.
 
 ## iPad / a-Shell
 
@@ -97,10 +97,10 @@ The host rasterizes the vector fixture; WASM handles the RAM transfer, not vecto
 The iPad/LLM build also produces `flame.html` and `flame.wasm`.
 The previous 1K/2K regression and SPARK remain unchanged.
 
-## BURNER / NULL + Ubuntu
+## BURNER / native
 
 Run `sh build.sh null` or `sh build.sh` on Ubuntu. The six-operation C++ interface is in
-`include/Bootloader.h`. Both Linux-host targets use the same POSIX implementation: one-byte
+`include/Bootloader.h`. Both Linux-host targets use the same POSIX implementation; Windows uses its own Win32 file and memory adapter. All use one-byte
 nonblocking loopback and separate 1 MiB file-backed stores at
 `.pio/build/<target>/bootloader.nv` (survives process restart, not build cleanup).
 Ubuntu additionally presents the verified FLAME image. Successful byte writes call fsync before returning.
@@ -110,7 +110,7 @@ its header and CRC32, loads it and executes it. No statically linked kernel.
 The kernel returns 42; a second process tests persistence and kernel boot.
 
 Image v1: 20 little-endian header bytes: magic BOOT (4), version (u16 = 1),
-CPU (u16: 1 = x86-64, 2 = AArch64), payload size (u32), entry offset (u32),
+CPU/ABI (u16: 1 = Linux x86-64, 2 = Linux AArch64, 3 = Windows x64), payload size (u32), entry offset (u32),
 IEEE CRC32 of payload (u32). Payload is flat native code with no imports or
 relocations, entry signature int32_t(void). No automatic boot strategy.
 Only use trusted local images; CRC32 is not authentication or isolation.

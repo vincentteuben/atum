@@ -39,6 +39,7 @@ jobs:
       - run: pip install platformio
       - run: pio run -e windows
       - run: ./.pio/build/windows/program.exe
+      - run: python -c "from pathlib import Path; assert Path('.pio/build/windows/bootloader.nv').read_bytes()[0] == 0x13"
       - run: pio run -e windows -t check
       - run: python test/flame_image_test.py .pio/build/windows/program.exe
       - name: Package portable Windows FLAME
@@ -48,11 +49,13 @@ jobs:
           Copy-Item .pio/build/windows/program.exe dist/ATUM-FLAME-win64.exe
           Copy-Item design/flame_logo_512x512_RGB565.bin dist/
           Copy-Item tools/launch_windows.cmd dist/START-ATUM.cmd
+          Copy-Item .pio/build/windows/kernel.img dist/
+
           Push-Location dist
           cmd /c START-ATUM.cmd --no-open
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path flame.bmp)) { exit 1 }
-          Remove-Item flame.bmp
+          Remove-Item flame.bmp,bootloader.nv
           Pop-Location
       - uses: actions/upload-artifact@v4
         with:

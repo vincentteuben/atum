@@ -1,4 +1,10 @@
+#ifdef ATUM_BURNER_WINDOWS
+#include "target/windows/bootloader.h"
+using NativeBootloader = WindowsBootloader;
+#else
 #include "target/posix/bootloader.h"
+using NativeBootloader = PosixBootloader;
+#endif
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -9,7 +15,7 @@
 int main(int argc, char** argv)
 {
     assert(argc == 4);
-    PosixBootloader adapter(argv[2]);
+    NativeBootloader adapter(argv[2]);
     Bootloader& b = adapter;
     uint8_t byte = 0x55;
     int32_t result = -99;

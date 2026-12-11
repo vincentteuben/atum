@@ -1,10 +1,16 @@
-#if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU)
+#if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU) || defined(ATUM_BURNER_WINDOWS)
+#ifdef ATUM_BURNER_WINDOWS
+#include "target/windows/bootloader.h"
+using NativeBootloader = WindowsBootloader;
+#else
 #include "target/posix/bootloader.h"
+using NativeBootloader = PosixBootloader;
+#endif
 #include <cstdio>
 
 extern "C" int atum_native_burner_run(const char* path, const char* image)
 {
-    PosixBootloader adapter(path);
+    NativeBootloader adapter(path);
     Bootloader& loader = adapter;
     uint8_t byte = 0;
     int32_t result = -1;

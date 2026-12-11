@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATUM / SPARK</title>
+<style>
+body{background:#090909;color:#eee;font:16px monospace;text-align:center;padding:1rem}
+canvas{width:min(90%,320px);height:auto;image-rendering:pixelated;background:black}
+button{font:inherit;padding:.7rem 1rem}pre{white-space:pre-wrap}
+</style>
+<h2>ATUM / SPARK</h2>
+<canvas id="screen" width="32" height="16"></canvas>
+<p><button id="boot">IGNITE SPARK</button></p>
+<pre id="log" role="status">READY</pre>
+<script>
+const wasm = "AGFzbQEAAAABBQFgAAF/AwQDAAAABQMBAAIGCAF/AUGQiQQLBzIEBm1lbW9yeQIAC2F0dW1fbWVtb3J5AAALYXR1bV9iaXRtYXAAAQlhdHVtX2Jvb3QAAgqeAQMIAEHAiICAAAsIAEHQiICAAAuJAQEBf0EAQbcmOwHAiICAAEFAIQADQCAAQZCJgIAAaiAAQcCIgIAAai0AADoAACAAQZGJgIAAaiAAQcGIgIAAai0AADoAACAAQZKJgIAAaiAAQcKIgIAAai0AADoAACAAQZOJgIAAaiAAQcOIgIAAai0AADoAACAAQQRqIgANAAtBAC8BwIiAgAALC0cBAEGACAtAAAGAAAARiAAACZAAAAfgAAACQAAABCAAAAgQAAAQCAAAI8QAAEwyAACxjQABRaKAAjPMQAQH4CAP///wAAAAAA==";
+const logo = "AAGAAAARiAAACZAAAAfgAAACQAAABCAAAAgQAAAQCAAAI8QAAEwyAACxjQABRaKAAjPMQAQH4CAP///wAAAAAA==";
+const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const button = document.getElementById("boot");
+const log = document.getElementById("log");
+button.onclick = async () => {
+    button.disabled = true;
+    log.textContent = "BOOTING";
+    try {
+        const module = await WebAssembly.compile(decode(wasm));
+        if (WebAssembly.Module.imports(module).length) throw Error("Unexpected imports");
+        const e = (await WebAssembly.instantiate(module, {})).exports;
+        const ram = new DataView(e.memory.buffer);
+        const magic = e.atum_memory();
+        const bitmap = new Uint8Array(e.memory.buffer, e.atum_bitmap(), 64);
+        const expected = decode(logo);
+        if (ram.getUint16(magic, true) !== 0 || bitmap.some(b => b !== 0))
+            throw Error("Initial RAM");
+        ram.setUint16(magic, 0xdead, true);
+        bitmap.set(expected.map(b => b ^ 255));
+        const result = e.atum_boot();
+        if (result !== 0x1337 || ram.getUint16(magic, true) !== result)
+            throw Error("Magic readback");
+        if (expected.length !== 64 || bitmap.some((b,i) => b !== expected[i]))
+            throw Error("Bitmap readback");
+        log.textContent = "SPARK PASS | 0x" + result.toString(16) + "\n64 bytes verified\nLeave a sparkle.";
+        const ctx = document.getElementById("screen").getContext("2d");
+        if (ctx) {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0,0,32,16);
+            ctx.fillStyle = "#fff";
+            for (let y=0;y<16;y++) for (let x=0;x<32;x++)
+                if (bitmap[y*4+(x>>3)] & (128>>(x&7))) ctx.fillRect(x,y,1,1);
+        }
+    } catch (e) { log.textContent = "SPARK FAIL | " + e.message; }
+    finally { button.disabled = false; }
+};
+</script>
+</html>

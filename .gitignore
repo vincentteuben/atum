@@ -1,1 +1,2 @@
-dist/
+.pio/
+__pycache__/

@@ -1,0 +1,17 @@
+#include <stdio.h>
+#include "atum.h"
+
+int main(void)
+{
+    const uint16_t result = atum_boot();
+    if (result != ATUM_MAGIC || *atum_memory() != ATUM_MAGIC)
+        return 1;
+    puts("ATUM / SPARK\n");
+    for (unsigned y = 0; y < 16; ++y) {
+        for (unsigned x = 0; x < 32; ++x)
+            putchar(atum_bitmap()[y * 4 + x / 8] & (0x80u >> (x % 8)) ? '#' : ' ');
+        putchar('\n');
+    }
+    printf("\n0x%04X | CPU + RAM\nLeave a sparkle.\n", (unsigned)result);
+    return 0;
+}

@@ -1,5 +1,0 @@
-function leb(n){const out=[];do{const x=n&127;n>>>=7;out.push(x|(n?128:0));}while(n);return out;}
-function makeFixture(size,base){if(size===base.length)return Uint8Array.from(base);let body=size-base.length-2;while(base.length+1+leb(body).length+body>size)body--;if(body<1||base.length+1+leb(body).length+body!==size)throw Error("size not representable: "+size);const a=new Uint8Array(size);a.set(base);let i=base.length;a[i++]=0;for(const b of leb(body))a[i++]=b;a[i++]=0;let x=0x9e3779b9;while(i<size){x^=x<<13;x^=x>>>17;x^=x<<5;a[i++]=x&255;}return a;}
-function fnv(a){let h=2166136261;for(const b of a)h=Math.imul(h^b,16777619)>>>0;return h.toString(16).padStart(8,"0");}
-function b64(a){const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let s="";for(let i=0;i<a.length;i+=3){let x=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);s+=alphabet[(x>>>18)&63]+alphabet[(x>>>12)&63]+(i+1<a.length?alphabet[(x>>>6)&63]:"=")+(i+2<a.length?alphabet[x&63]:"=");}return s;}
-export {leb,makeFixture,fnv,b64};

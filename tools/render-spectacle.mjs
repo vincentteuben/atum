@@ -18,6 +18,12 @@ mkdirSync(dir,{recursive:true});mkdirSync("payload",{recursive:true});mkdirSync(
 writeFileSync(dir+"/manifest.json",JSON.stringify(manifest,null,2)+"\n");
 for(const p of packets)writeFileSync(dir+"/packet-"+String(p.index).padStart(3,"0")+".json",JSON.stringify(p)+"\n");
 writeFileSync("payload/spectacle.gzip.b64",packed+"\n");
+ // Publish indexed JSON batches without changing the existing packet format or module identity.
+ for(let i=0;i<packets.length;i+=16){
+  const first=String(i).padStart(3,"0"),last=String(Math.min(i+15,packets.length-1)).padStart(3,"0");
+  writeFileSync(dir+"/batch-"+first+"-"+last+".json",JSON.stringify(packets.slice(i,i+16))+"\n");
+ }
+
 let html=read(launcher);
 const replace=(a,b)=>{if(!html.includes(a))throw Error("Demo launcher contract changed: "+a.slice(0,70));html=html.replace(a,()=>b)};
 const section=(a,b,replacement)=>{const start=html.indexOf(a),end=html.indexOf(b,start+1);if(start<0||end<0)throw Error("Demo section missing "+a);html=html.slice(0,start)+replacement+html.slice(end)};
@@ -93,3 +99,5 @@ const boot=new Script(runtime+"\nbootSpectacle").runInNewContext({WebAssembly,Da
 const e=await boot(await WebAssembly.compile(bytes));
 if(e.demo_duration()!==120||e.demo_frame(1)!==0||e.demo_pixels()+1280*720*2>e.memory.buffer.byteLength)throw Error("Native frame check failed");
 console.log("PASS | authentic Spectacle WASM, "+packets.length+" packets, ABI and first frame");
+
+await import("../test/spectacle-transport.test.mjs");

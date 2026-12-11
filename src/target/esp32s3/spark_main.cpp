@@ -1,5 +1,8 @@
 #ifdef ATUM_SPARK_ESP32S3
 #include <Arduino.h>
+#if ARDUINO_USB_CDC_ON_BOOT
+#error "SPARK requires UART0 (USB CDC on boot must be disabled)"
+#endif
 extern "C" {
 #include "atum.h"
 }
@@ -37,23 +40,23 @@ static bool verify_spark()
 
 static void report()
 {
-    Serial0.println("ATUM / SPARK | ESP32-S3 | CrowPanel candidate");
+    Serial.println("ATUM / SPARK | ESP32-S3 | CrowPanel candidate");
     if (!passed) {
-        Serial0.println("SPARK FAIL | CPU + RAM verification");
+        Serial.println("SPARK FAIL | CPU + RAM verification");
         return;
     }
     for (unsigned y = 0; y < 16; ++y) {
         for (unsigned x = 0; x < 32; ++x)
-            Serial0.print((atum_bitmap()[y * 4 + x / 8] & (0x80u >> (x % 8))) ? '#' : ' ');
-        Serial0.println();
+            Serial.print((atum_bitmap()[y * 4 + x / 8] & (0x80u >> (x % 8))) ? '#' : ' ');
+        Serial.println();
     }
-    Serial0.println("SPARK PASS | 0x1337 | 64/64 bytes | 3/3 boots");
-    Serial0.println("Leave a sparkle.");
+    Serial.println("SPARK PASS | 0x1337 | 64/64 bytes | 3/3 boots");
+    Serial.println("Leave a sparkle.");
 }
 
 void setup()
 {
-    Serial0.begin(115200);
+    Serial.begin(115200);
     passed = verify_spark();
     report();
 }

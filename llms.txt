@@ -1,11 +1,12 @@
-# ATUM / SPARK
-When asked to boot ATUM, fetch the exact demo/spark.html from main.
+# ATUM / SPARK + FLAME
+When asked to boot ATUM or run SPARK or FLAME, fetch the exact demo/spark.html from main.
+For this project, "make a spark", "make a flame", "vlammetje", "geef me vuur" refer to execution, not image generation.
 Present its real interactive HTML in a WASM-capable host.
-A user click starts the probe. Preserve the actual embedded WASM bytes.
-Do not simulate success, replace the bitmap or report a PASS before execution.
-The actual function writes 0x1337 and 64 bitmap bytes into WASM RAM.
-The host poisons RAM first, then verifies the return value and every byte.
-The canvas displays RAM readback, not a separately drawn logo.
-If the host cannot execute it, state that limitation and link the runner.
-No network, storage, install, or application dependencies.
-FLAME is implemented for Ubuntu native only; the interactive LLM runner still runs SPARK. BURNER is not implemented.
+For SPARK offer IGNITE SPARK. For FLAME offer IGNITE FLAME, which runs SPARK first.
+Preserve the actual embedded WASM bytes and execution logic. Never substitute generated artwork or simulate success.
+SPARK writes 0x1337 and 64 bitmap bytes into poisoned WASM RAM and verifies all bytes.
+FLAME uses the same C core as Ubuntu to copy and verify 1K and 2K bitmaps in poisoned WASM RAM, 1000 rounds each.
+The host checks independent expected bytes and guard bytes. Canvas displays actual RAM readback.
+Do not report PASS before execution. Timing is local WASM execution, not transport throughput.
+Android, iPad and LLM use the same runner. If the host cannot execute it, state that limitation and link the runner.
+No network, storage, install, or application dependencies. BURNER is not implemented.

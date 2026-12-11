@@ -7,7 +7,7 @@ Focus. Control. Leave a sparkle.
 
 SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
-FLAME (Ubuntu first) copies and verifies 1K and 2K bitmaps in local RAM.
+FLAME (Ubuntu and browser/LLM) copies and verifies 1K and 2K bitmaps in local RAM.
 BURNER is a future milestone.
 No application dependencies.
 
@@ -43,7 +43,10 @@ builds also install Clang with wasm32 support and wasm-ld.
 
 iPad and LLM produce `.pio/build/<target>/spark.html` and `spark.wasm`.
 They are WebAssembly targets, not native iPadOS apps. Open the HTML in a
-WASM-capable browser or interactive host; click IGNITE SPARK.
+WASM-capable browser or interactive host; click IGNITE SPARK or IGNITE FLAME. FLAME runs the same C copy/verify core
+in WASM, with 1K and 2K PNG-derived bitmap readback and 1000 rounds each.
+Timing is local WASM execution, not transport throughput. Android uses the
+same browser/LLM runner; physical-device acceptance is separate.
 The checked-in [runner](demo/spark.html) contains real compiler-produced bytes.
 No network, storage or install. Host acceptance is separate from build tests.
 

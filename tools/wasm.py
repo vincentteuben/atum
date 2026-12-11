@@ -9,9 +9,10 @@ out.mkdir(parents=True, exist_ok=True)
 wasm = out / "spark.wasm"
 subprocess.check_call([
     os.environ.get("CLANG", "clang"), "--target=wasm32", "-std=c11",
-    "-O2", "-ffreestanding", "-nostdlib", "-Iinclude", "src/spark.c",
+    "-O2", "-ffreestanding", "-nostdlib", "-Iinclude", "src/spark.c", "src/flame.c", "tools/wasm_flame.c",
     "-Wl,--no-entry", "-Wl,--export=atum_boot", "-Wl,--export=atum_memory",
-    "-Wl,--export=atum_bitmap", "-Wl,--export-memory", "-Wl,--strip-all",
+    "-Wl,--export=atum_bitmap", "-Wl,--export=atum_flame",
+    "-Wl,--export=atum_flame_ram", "-Wl,--export-memory", "-Wl,--strip-all",
     "-o", str(wasm)
 ], cwd=ROOT)
 encode = lambda b: base64.b64encode(b).decode("ascii")

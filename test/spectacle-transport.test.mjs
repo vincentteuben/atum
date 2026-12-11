@@ -41,13 +41,13 @@ const mock={open(name){
  });return req
 }};
 let clipboard="";
-async function mount(){
+async function mount(launcher=program, allowNetwork=true){
  const nodes={};
  const document={getElementById(id){return nodes[id]??={value:"",textContent:"",style:{},hidden:true,disabled:true,
   getContext(){return {createImageData(w,h){assert.equal(w,1280);assert.equal(h,720);return {data:new Uint8ClampedArray(w*h*4)}},putImageData(img){assert.equal(img.data.length,1280*720*4);assert.ok(img.data.some((v,i)=>i%4!==3&&v!==0));frames++}}}
  }}};
  document.getElementById("packet");
- await program.runInNewContext({document,indexedDB:mock,WebAssembly,Uint8Array,ArrayBuffer,Blob,Response,DecompressionStream,atob,crypto:webcrypto,performance,DataView,navigator:{clipboard:{async readText(){clipboardReads++;return clipboard}}},requestAnimationFrame(){},fetch:async(url,options)=>{networkReads++;assert.match(url,/^https:\/\/raw\.githubusercontent\.com\/vincentteuben\/atum\/[a-f0-9]{40}\/payload\/spectacle\.gzip\.b64$/);assert.equal(options.credentials,"omit");assert.equal(options.redirect,"error");if(networkMode==="blocked")throw Error("Network blocked");return {ok:true,text:async()=>networkMode==="corrupt"?packed.slice(0,-4):packed}}});
+ await launcher.runInNewContext({document,indexedDB:mock,WebAssembly,Uint8Array,ArrayBuffer,Blob,Response,DecompressionStream,atob,crypto:webcrypto,performance,DataView,navigator:{clipboard:{async readText(){clipboardReads++;return clipboard}}},requestAnimationFrame(){},fetch:allowNetwork?async(url,options)=>{networkReads++;assert.match(url,/^https:\/\/raw\.githubusercontent\.com\/vincentteuben\/atum\/[a-f0-9]{40}\/payload\/spectacle\.gzip\.b64$/);assert.equal(options.credentials,"omit");assert.equal(options.redirect,"error");if(networkMode==="blocked")throw Error("Network blocked");return {ok:true,text:async()=>networkMode==="corrupt"?packed.slice(0,-4):packed}}:undefined});
  return nodes;
 }
 let ui=await mount();assert.match(ui.count.textContent,/^0 \/ 128/);assert.equal(writes,0);assert.equal(clipboardReads,0);
@@ -75,3 +75,32 @@ networkMode="valid";await ui.direct.onclick();assert.match(ui.status.textContent
 assert.deepEqual(Buffer.from(data.get("spectacle-v1").bytes),binary);
 const directWrites=writes,directReads=networkReads;ui=await mount();assert.match(ui.status.textContent,/SHA-256 PASS/);assert.equal(writes,directWrites);assert.equal(networkReads,directReads);
 console.log("PASS | one-click explicit direct install/play, blocked/corrupt network fails closed, warm launch does not fetch");
+
+const inlineSource=read("demo/spectacle-inline.html").match(/<script>([\s\S]*?)<\/script>/)[1];
+assert.ok(!/\bfetch\s*\(/.test(inlineSource));
+assert.ok(inlineSource.includes(JSON.stringify(packed)));
+const offline=new Script(inlineSource);
+data.delete("spectacle-v1");data.delete("transfer:"+expected.id);
+let offlineUI=await mount(offline,false);
+const offlineWrites=writes,offlineReads=networkReads;
+assert.equal(writes,offlineWrites);
+assert.match(offlineUI.count.textContent,/^0 \/ 128/);
+const corruptPacked=(packed[0]==="A"?"B":"A")+packed.slice(1);
+const corruptInline=new Script(inlineSource.replace(JSON.stringify(packed),JSON.stringify(corruptPacked)));
+let corruptUI=await mount(corruptInline,false);
+await corruptUI.direct.onclick();
+assert.match(corruptUI.message.textContent,/integrity/);
+assert.equal(writes,offlineWrites);
+offlineUI.packet.value=JSON.stringify(packets.slice(0,5));
+await offlineUI.save.onclick();
+assert.match(offlineUI.count.textContent,/^5 \/ 128/);
+await offlineUI.direct.onclick();
+assert.match(offlineUI.status.textContent,/SHA-256 PASS/);
+assert.deepEqual(Buffer.from(data.get("spectacle-v1").bytes),binary);
+assert.equal(networkReads,offlineReads);
+const warmWrites=writes;
+offlineUI=await mount(offline,false);
+assert.match(offlineUI.status.textContent,/SHA-256 PASS/);
+assert.equal(writes,warmWrites);
+assert.equal(networkReads,offlineReads);
+console.log("PASS | offline embedded one-click install, corruption rejection, resume and read-only reboot without network (mock host)");

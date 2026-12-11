@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {Script} from "node:vm";
 import {gzipSync} from "node:zlib";
 import {createHash} from "node:crypto";
+import {renderInlineSpectacle} from "./spectacle-inline.mjs";
 const read=p=>readFileSync(p,"utf8");
 const [wasm,launcher]=process.argv.slice(2);
 if(!wasm||!launcher)throw Error("Usage: node tools/render-spectacle.mjs <pinned wasm> <pinned Demo boot.html>");
@@ -106,6 +107,9 @@ new Script(script);
 if(typeUnsafe(html))throw Error("Unexpected transport");
 function typeUnsafe(s){return /type="file"|SPECTACLE_DEMO/.test(s)||(s.match(/\bfetch\(/g)||[]).length!==1;}
 writeFileSync("demo/spectacle-managed.html",html);
+const inline=renderInlineSpectacle(html,packed);
+new Script(inline.match(/<script>([\s\S]*?)<\/script>/)[1]);
+writeFileSync("demo/spectacle-inline.html",inline);
 // Execute the exact adapter against the authentic binary and render a real frame.
 const runtime=script.split("// BEGIN RUNTIME")[1].split("// END RUNTIME")[0];
 const boot=new Script(runtime+"\nbootSpectacle").runInNewContext({WebAssembly,DataView,performance});

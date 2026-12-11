@@ -20,7 +20,7 @@ case "$target" in
     ubuntu)
         image="$PWD/.pio/build/ubuntu/flame.ppm"
         rm -f "$image"
-        .pio/build/ubuntu/program design/flame_logo_512x512_RGB565.bin "$image"
+        .pio/build/ubuntu/program design/flame_logo_512x512_RGB565.bin "$image" --burner
         if [ "${ATUM_NO_OPEN:-0}" != 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
             xdg-open "$image"
         else

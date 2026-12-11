@@ -1,4 +1,4 @@
-name: ATUM SPARK + FLAME + NULL BURNER
+name: ATUM SPARK + FLAME + BURNER
 on: [push, pull_request]
 jobs:
   linux:
@@ -15,9 +15,10 @@ jobs:
       - run: pip install platformio
       - run: pio run -e null -t check
       - run: sh build.sh null
-      - run: python3 -c "from pathlib import Path; assert Path('.pio/build/null/burner.nv').read_bytes()[0] == 0x13"
+      - run: python3 -c "from pathlib import Path; assert Path('.pio/build/null/bootloader.nv').read_bytes()[0] == 0x13"
       - run: python3 test/build_test.py
       - run: ATUM_NO_OPEN=1 sh build.sh
+      - run: python3 -c "from pathlib import Path; assert Path('.pio/build/ubuntu/bootloader.nv').read_bytes()[0] == 0x13"
       - run: python3 test/flame_image_test.py .pio/build/ubuntu/program
       - run: node tools/make_flame_fixture.mjs /tmp/atum-flame.bin && cmp /tmp/atum-flame.bin design/flame_logo_512x512_RGB565.bin
       - run: pio run -e ipad

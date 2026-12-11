@@ -1,11 +1,12 @@
 #include <stdio.h>
+#include <string.h>
 #include "atum.h"
 #ifdef ATUM_FLAME
 #include "flame.h"
 #include "transfer.h"
 #include "flame_image.h"
 #endif
-#ifdef ATUM_BURNER_NULL
+#if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU)
 int atum_native_burner_run(const char *path, const char *image);
 #endif
 
@@ -25,10 +26,16 @@ int main(int argc, char **argv)
     if (flame_run()) return 1;
     if (atum_transfer_test()) return 1;
     #ifdef ATUM_BURNER_NULL
-    /* Only NULL has BURNER capabilities at this stage. */
+    /* Headless acceptance path. */
     (void)argv;
     if (argc != 1) return 1;
-    return atum_native_burner_run(".pio/build/null/burner.nv", ".pio/build/null/kernel.img");
+    return atum_native_burner_run(".pio/build/null/bootloader.nv", ".pio/build/null/kernel.img");
+    #elif defined(ATUM_BURNER_UBUNTU)
+    if (argc == 3) return flame_image(argv[1], argv[2]);
+    if (argc == 4) {
+        if (strcmp(argv[3], "--burner") || flame_image(argv[1], argv[2])) return 1;
+    } else if (argc != 1) return 1;
+    return atum_native_burner_run(".pio/build/ubuntu/bootloader.nv", ".pio/build/ubuntu/kernel.img");
     #else
     if (argc == 3) return flame_image(argv[1], argv[2]);
     if (argc != 1) return 1;

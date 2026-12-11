@@ -45,6 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert r.returncode == 0 and 'OPEN' not in r.stdout and 'FLAME:' in r.stdout
     r = run('windows', status=9)
     assert r.returncode == 9 and 'OPEN' not in r.stdout
+    # Ubuntu still opens only after the combined FLAME/BURNER run succeeds.
     r = run(display='')
     assert r.returncode == 0 and 'OPEN' not in r.stdout
     r = run(build=7)

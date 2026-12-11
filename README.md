@@ -14,11 +14,13 @@ No application dependencies.
 ## Build
 
     sh build.sh
-    .pio/build/ubuntu/program
+
+Build and immediately run the native executable. A failed build never starts an old executable.
 
 The shell script selects Ubuntu on Linux and Windows on MSYS/MinGW/Cygwin.
 Override explicitly with `sh build.sh null|ubuntu|windows|ipad|llm` (choose one).
-Unknown hosts fail rather than guessing. iPad/LLM are explicit build targets.
+Unknown hosts fail rather than guessing. iPad/LLM are explicit build targets;
+the script prints the generated HTML path for execution on the intended host.
 
 Ubuntu runs SPARK followed by FLAME: a 128x64 bitmap and a 128x128 bitmap
 with the same 4x logo centred vertically. Each is copied to poisoned RAM

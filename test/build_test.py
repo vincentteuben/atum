@@ -1,0 +1,45 @@
+"""Check build/run order and failure propagation without a compiler."""
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = pathlib.Path(tmp)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parents[1] / 'build.sh', root / 'build.sh')
+    bin_dir = root / 'bin'
+    bin_dir.mkdir()
+
+    def script(path, body):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('#!/bin/sh\n' + body)
+        path.chmod(0o755)
+
+    script(bin_dir / 'uname', 'echo "$HOST_OS"\n')
+    script(bin_dir / 'pio', 'echo "BUILD $*"\nexit "$BUILD_STATUS"\n')
+    for target in ('ubuntu', 'null', 'windows'):
+        name = 'program.exe' if target == 'windows' else 'program'
+        script(root / '.pio/build' / target / name,
+               'echo "RUN ' + target + '"\nexit "$RUN_STATUS"\n')
+
+    def run(*args, host='Linux', build=0, status=0):
+        env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
+                   HOST_OS=host, BUILD_STATUS=str(build), RUN_STATUS=str(status))
+        return subprocess.run(['sh', str(root / 'build.sh'), *args], cwd=bin_dir,
+                              env=env, capture_output=True, text=True)
+
+    for args, host, target in [((), 'Linux', 'ubuntu'), ((), 'MINGW64_NT', 'windows'),
+                               (('null',), 'Linux', 'null')]:
+        r = run(*args, host=host)
+        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'RUN {target}']
+    r = run(build=7)
+    assert r.returncode == 7 and 'RUN' not in r.stdout
+    r = run(status=9)
+    assert r.returncode == 9 and 'RUN ubuntu' in r.stdout
+    r = run(host='Darwin')
+    assert r.returncode == 1 and not r.stdout
+    for target in ('ipad', 'llm'):
+        r = run(target)
+        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'Open .pio/build/{target}/spark.html in the target host.']
+    print('BUILD TEST PASS | native auto-run, build failure, exit status, target selection')

@@ -9,4 +9,10 @@ case "${1:-$(uname -s)}" in
     *) echo "Unknown host. Use: sh build.sh [null|ubuntu|windows|ipad|llm]" >&2; exit 1 ;;
 esac
 
-exec pio run -e "$target"
+pio run -e "$target"
+
+case "$target" in
+    null|ubuntu) exec ".pio/build/$target/program" ;;
+    windows) exec ".pio/build/$target/program.exe" ;;
+    ipad|llm) echo "Open .pio/build/$target/spark.html in the target host." ;;
+esac

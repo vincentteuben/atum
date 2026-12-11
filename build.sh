@@ -5,9 +5,14 @@ cd "$(dirname "$0")"
 case "${1:-$(uname -s)}" in
     Linux|ubuntu) target=ubuntu ;;
     MINGW*|MSYS*|CYGWIN*|windows) target=windows ;;
-    null|ipad|llm) target=$1 ;;
+    Darwin|iOS|iPadOS|ipad) target=ipad ;;
+    null|llm) target=$1 ;;
     *) echo "Unknown host. Use: sh build.sh [null|ubuntu|windows|ipad|llm]" >&2; exit 1 ;;
 esac
+
+if [ "$target" = ipad ]; then
+    exec sh tools/build_ipad.sh
+fi
 
 pio run -e "$target"
 
@@ -24,5 +29,5 @@ case "$target" in
         ;;
     null) exec ".pio/build/null/program" ;;
     windows) exec ".pio/build/$target/program.exe" ;;
-    ipad|llm) echo "Open .pio/build/$target/spark.html or transfer.html in the target host." ;;
+    llm) echo "Open .pio/build/$target/spark.html or transfer.html in the target host." ;;
 esac

@@ -20,14 +20,25 @@ Build and immediately run the native executable. On Ubuntu, verify the 512 x 512
 
 The shell script selects Ubuntu on Linux and Windows on MSYS/MinGW/Cygwin.
 Override explicitly with `sh build.sh null|ubuntu|windows|ipad|llm` (choose one).
-Unknown hosts fail rather than guessing. iPad/LLM are explicit build targets;
-the script prints the generated HTML path for execution on the intended host.
+Darwin/iOS/iPadOS selects the standalone iPad build (also `sh build.sh ipad`).
+Unknown hosts fail rather than guessing. LLM is an explicit build target.
 
 Ubuntu runs SPARK followed by FLAME: a 128x64 bitmap and a 128x128 bitmap
 with the same 4x logo centred vertically. Each is copied to poisoned RAM
 and read back 1000 times. Reported CPU time covers local copy + verification,
 not inter-host transport. `python3 tools/check.py` checks both SPARK and FLAME
 against the original PNG, including corruption and guard bytes.
+
+## iPad / a-Shell
+
+Clone using Working Copy, select the checkout with `pickFolder` in a-Shell,
+then run `sh build.sh`. Uses the same direct Clang + Python local-server
+approach as the earlier iPad builds. No PlatformIO, Node or Emscripten needed.
+Open http://localhost:8080 in Safari or Chrome while a-Shell is running.
+The locally compiled WASM runs the visual FLAME automatically; the button retries.
+The binary transfer test is linked below. Ctrl+C stops the loopback-only server.
+`ATUM_NO_OPEN=1 sh build.sh ipad` builds without serving (CI).
+The Darwin mapping deliberately selects WASM, not native macOS.
 
 ## Targets
 
@@ -39,7 +50,7 @@ builds also install Clang with wasm32 support and wasm-ld.
 | null | `pio run -e null -t check` |
 | ubuntu | `pio run -e ubuntu`, then `.pio/build/ubuntu/program` |
 | windows | `pio run -e windows`, then `.pio/build/windows/program.exe` (MinGW GCC on PATH) |
-| ipad | `pio run -e ipad` |
+| ipad | `sh build.sh` in a-Shell; `pio run -e ipad` remains available on desktop |
 | llm | `pio run -e llm` |
 
 iPad and LLM produce `.pio/build/<target>/spark.html` and `spark.wasm`.

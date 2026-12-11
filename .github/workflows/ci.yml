@@ -21,6 +21,8 @@ jobs:
       - run: node tools/make_flame_fixture.mjs /tmp/atum-flame.bin && cmp /tmp/atum-flame.bin design/flame_logo_512x512_RGB565.bin
       - run: pio run -e ipad
       - run: pio run -e llm
+      - run: ATUM_NO_OPEN=1 sh build.sh ipad
+      - run: test -s .pio/build/ipad/index.html && grep -F 'requestAnimationFrame(() => ignite());' .pio/build/ipad/index.html
       - run: node test/wasm_test.mjs demo/spark.html .pio/build/ipad/spark.html .pio/build/llm/spark.html
       - run: node test/flame_hd_test.mjs demo/flame.html .pio/build/ipad/flame.html .pio/build/llm/flame.html
       - run: node test/transfer_test.mjs demo/transfer.html .pio/build/ipad/transfer.html .pio/build/llm/transfer.html

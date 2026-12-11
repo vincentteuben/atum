@@ -8,6 +8,8 @@ import tempfile
 with tempfile.TemporaryDirectory() as tmp:
     root = pathlib.Path(tmp)
     shutil.copyfile(pathlib.Path(__file__).resolve().parents[1] / 'build.sh', root / 'build.sh')
+    (root / 'tools').mkdir()
+    (root / 'tools/build_ipad.sh').write_text('echo IPAD_DIRECT\nexit "$RUN_STATUS"\n')
     bin_dir = root / 'bin'
     bin_dir.mkdir()
 
@@ -43,9 +45,16 @@ with tempfile.TemporaryDirectory() as tmp:
     assert r.returncode == 7 and 'RUN' not in r.stdout
     r = run(status=9)
     assert r.returncode == 9 and 'RUN ubuntu' in r.stdout and 'OPEN' not in r.stdout
-    r = run(host='Darwin')
+    for host in ('Darwin', 'iOS', 'iPadOS'):
+        r = run(host=host)
+        assert r.returncode == 0 and r.stdout.splitlines() == ['IPAD_DIRECT']
+    r = run('ipad')
+    assert r.returncode == 0 and r.stdout.splitlines() == ['IPAD_DIRECT']
+    r = run('ipad', status=9)
+    assert r.returncode == 9
+    r = run(host='UnknownOS')
     assert r.returncode == 1 and not r.stdout
-    for target in ('ipad', 'llm'):
+    for target in ('llm',):
         r = run(target)
         assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'Open .pio/build/{target}/spark.html or transfer.html in the target host.']
     print('BUILD TEST PASS | native auto-run, build failure, exit status, target selection')

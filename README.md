@@ -70,6 +70,43 @@ Independent native tests: `python3 tools/check.py`.
 WASM tests: `node test/wasm_test.mjs demo/spark.html`.
 The original PNG is the independent 64-byte memory oracle.
 
+## ESP32-S3 / CrowPanel SPARK (stage 0)
+
+The generic `esp32s3` environment is a serial-only SPARK candidate for
+Elecrow DIS07050H (5-inch CrowPanel PCB V2.0) with 4 MB flash. It shares
+the existing `src/spark.c` core. No LCD, touch, SD, PSRAM, FLAME, BURNER,
+RAITH or KEHMRA code is involved. Arduino is only the startup and UART0
+adapter; the existing C core is unchanged. The screen may stay black.
+
+Connect the board using its USB-C UART port and a data cable. Upload replaces
+the existing firmware; keep a backup if required. From the repository root:
+
+```sh
+pio run -e esp32s3
+pio run -e esp32s3 -t upload
+pio device monitor -e esp32s3
+```
+
+If auto-detection selects the wrong port, use `pio device list`, then
+`pio run -e esp32s3 -t upload --upload-port /dev/ttyUSB0` and
+`pio device monitor -e esp32s3 --port /dev/ttyUSB0`, substituting the actual port.
+If automatic bootloader entry fails, hold BOOT, tap RESET, release BOOT and
+retry uploading. After upload, release BOOT and tap RESET if needed.
+
+Expected UART0 output (115200 baud, preceded by the original ASCII logo):
+
+```text
+SPARK PASS | 0x1337 | 64/64 bytes | 3/3 boots
+Leave a sparkle.
+```
+
+The test checks initial zero RAM and poisons/reboots/verifies the magic and
+every bitmap byte three times using the independent PNG-derived oracle.
+The report repeats every three seconds; it does not rerun the test.
+Physical acceptance: disconnect/reconnect power, then observe PASS, and
+repeat after RESET. CI only compiles the target; it cannot certify hardware.
+No claim of LCD output or PSRAM performance until subsequent stages.
+
 ## FLAME — binary transfer
 
 Native Ubuntu/Windows builds run the same bounded C receiver against a deterministic

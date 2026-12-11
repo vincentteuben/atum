@@ -1,0 +1,67 @@
+#ifdef ATUM_SPARK_ESP32S3
+#include <Arduino.h>
+extern "C" {
+#include "atum.h"
+}
+
+/* Independent oracle: decoded design/spark_logo_32x16_1BPP.PNG. */
+static constexpr uint8_t expected[] = {
+    0x00,0x01,0x80,0x00, 0x00,0x11,0x88,0x00,
+    0x00,0x09,0x90,0x00, 0x00,0x07,0xe0,0x00,
+    0x00,0x02,0x40,0x00, 0x00,0x04,0x20,0x00,
+    0x00,0x08,0x10,0x00, 0x00,0x10,0x08,0x00,
+    0x00,0x23,0xc4,0x00, 0x00,0x4c,0x32,0x00,
+    0x00,0xb1,0x8d,0x00, 0x01,0x45,0xa2,0x80,
+    0x02,0x33,0xcc,0x40, 0x04,0x07,0xe0,0x20,
+    0x0f,0xff,0xff,0xf0, 0x00,0x00,0x00,0x00
+};
+static_assert(sizeof(expected) == ATUM_LOGO_SIZE, "SPARK oracle size");
+static bool passed;
+
+static bool verify_spark()
+{
+    if (*atum_memory() != 0) return false;
+    for (unsigned i = 0; i < sizeof(expected); ++i)
+        if (atum_bitmap()[i] != 0) return false;
+    for (unsigned pass = 0; pass < 3; ++pass) {
+        *atum_memory() = static_cast<uint16_t>(0xdead + pass);
+        for (unsigned i = 0; i < sizeof(expected); ++i)
+            atum_bitmap()[i] = static_cast<uint8_t>(~expected[i]);
+        if (atum_boot() != 0x1337u || *atum_memory() != 0x1337u)
+            return false;
+        for (unsigned i = 0; i < sizeof(expected); ++i)
+            if (atum_bitmap()[i] != expected[i]) return false;
+    }
+    return true;
+}
+
+static void report()
+{
+    Serial0.println("ATUM / SPARK | ESP32-S3 | CrowPanel candidate");
+    if (!passed) {
+        Serial0.println("SPARK FAIL | CPU + RAM verification");
+        return;
+    }
+    for (unsigned y = 0; y < 16; ++y) {
+        for (unsigned x = 0; x < 32; ++x)
+            Serial0.print((atum_bitmap()[y * 4 + x / 8] & (0x80u >> (x % 8))) ? '#' : ' ');
+        Serial0.println();
+    }
+    Serial0.println("SPARK PASS | 0x1337 | 64/64 bytes | 3/3 boots");
+    Serial0.println("Leave a sparkle.");
+}
+
+void setup()
+{
+    Serial0.begin(115200);
+    passed = verify_spark();
+    report();
+}
+
+void loop()
+{
+    // Repeat the report, not the test, so late-opening monitors see the result.
+    delay(3000);
+    report();
+}
+#endif

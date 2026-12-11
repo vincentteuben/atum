@@ -72,3 +72,31 @@ jobs:
           name: ATUM-FLAME-win64
           path: dist/
           if-no-files-found: error
+  esp32s3-spark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install platformio
+      - name: Check ESP32-S3 oracle against original PNG
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, sys
+          sys.path.insert(0, 'tools')
+          from check import logo_bytes
+          source = pathlib.Path('src/target/esp32s3/spark_main.cpp').read_text()
+          oracle = source.split('expected[] = {', 1)[1].split('};', 1)[0]
+          assert bytes(int(x, 16) for x in re.findall(r'0x[0-9a-f]{2}', oracle)) == logo_bytes()
+          PY
+      - run: pio run -e esp32s3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-SPARK-esp32s3
+          include-hidden-files: true
+          path: |
+            .pio/build/esp32s3/firmware.bin
+            .pio/build/esp32s3/bootloader.bin
+            .pio/build/esp32s3/partitions.bin
+          if-no-files-found: error

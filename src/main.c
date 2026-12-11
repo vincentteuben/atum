@@ -5,6 +5,9 @@
 #include "transfer.h"
 #include "flame_image.h"
 #endif
+#ifdef ATUM_BURNER_NULL
+#include "target/null/burner.h"
+#endif
 
 int main(int argc, char **argv)
 {
@@ -21,9 +24,16 @@ int main(int argc, char **argv)
     #ifdef ATUM_FLAME
     if (flame_run()) return 1;
     if (atum_transfer_test()) return 1;
+    #ifdef ATUM_BURNER_NULL
+    /* Only NULL has BURNER capabilities at this stage. */
+    (void)argv;
+    if (argc != 1) return 1;
+    return atum_null_burner_run(".pio/build/null/burner.nv");
+    #else
     if (argc == 3) return flame_image(argv[1], argv[2]);
     if (argc != 1) return 1;
     return 0;
+    #endif
     #else
     (void)argc;
     (void)argv;

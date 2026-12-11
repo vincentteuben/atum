@@ -40,3 +40,8 @@ if __name__ == '__main__':
         subprocess.run([str(exe),str(fixture)],check=True)
         subprocess.run([os.environ.get('CC','gcc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-Iinclude','src/transfer.c','src/transfer_test_run.c','test/transfer_test.c','-o',str(exe)],cwd=ROOT,check=True)
         subprocess.run([str(exe)],check=True)
+        subprocess.run([os.environ.get('CC','gcc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-DATUM_BURNER_NULL','-Iinclude','src/burner.c','src/target/null/burner.c','test/burner_test.c','-o',str(exe)],cwd=ROOT,check=True)
+        persistent = pathlib.Path(tmp) / 'burner.nv'
+        subprocess.run([str(exe),'write',str(persistent)],check=True)
+        assert persistent.read_bytes() == b'\xa7'
+        subprocess.run([str(exe),'read',str(persistent)],check=True)

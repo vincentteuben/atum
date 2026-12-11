@@ -9,7 +9,7 @@ SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
 FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application or display.
 The original 1K/2K bitmap tests remain regressions. A verified full-colour logo is the visual FLAME acceptance target.
-BURNER is a future milestone.
+BURNER starts with a NULL capability probe. Other targets remain at FLAME.
 No application dependencies.
 
 ## Build
@@ -51,7 +51,7 @@ builds also install Clang with wasm32 support and wasm-ld.
 
 | Target | Build / run |
 | --- | --- |
-| null | `pio run -e null -t check` |
+| null | `sh build.sh null` (SPARK, FLAME, BURNER); `pio run -e null -t check` for unit tests |
 | ubuntu | `pio run -e ubuntu`, then `.pio/build/ubuntu/program` |
 | windows | `sh build.sh` from Git Bash (MinGW GCC and PlatformIO on PATH); or portable CI artifact |
 | ipad | `sh build.sh` in a-Shell; `pio run -e ipad` remains available on desktop |
@@ -96,6 +96,28 @@ original raster, four guards and canvas readback. No external asset or network.
 The host rasterizes the vector fixture; WASM handles the RAM transfer, not vector drawing.
 The iPad/LLM build also produces `flame.html` and `flame.wasm`.
 The previous 1K/2K regression and SPARK remain unchanged.
+
+## BURNER / NULL — first capability probe
+
+    sh build.sh null
+
+Run SPARK and local FLAME first, then test:
+
+- TX/RX: single-byte nonblocking loopback; reject empty reads and full writes.
+- Storage: one byte written, closed, reopened and read from
+  `.pio/build/null/burner.nv`. This is a test file, not application storage.
+- Boot: call a separate, statically linked Hello World entry point, after the
+  previous checks pass. The kernel does not include ATUM headers.
+  Its return code is passed back unchanged by the generic boot function.
+
+Unit tests exercise all 256 byte values, invalid inputs, full/empty loopback,
+missing/empty/oversized files, and single invocation of a test kernel.
+A second independent process reads the persistent byte written by the first.
+These are real native CPU and file operations, not hardware radio tests.
+No claim of power-loss safety, atomic updates, image authentication,
+dynamic binary execution, OTA or A/B boot yet. NULL uses the existing local
+FLAME receiver test; external transfer remains separate.
+No application or Radio repository dependency is introduced.
 
 ## Boot from an LLM
 

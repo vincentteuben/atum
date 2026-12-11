@@ -1,0 +1,80 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {Script} from "node:vm";
+import {gzipSync} from "node:zlib";
+import {createHash} from "node:crypto";
+const read=p=>readFileSync(p,"utf8");
+const [wasm,launcher]=process.argv.slice(2);
+if(!wasm||!launcher)throw Error("Usage: node tools/render-spectacle.mjs <pinned wasm> <pinned Demo boot.html>");
+const bytes=readFileSync(wasm);
+const sha256="1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6";
+if(bytes.length!==281856||createHash("sha256").update(bytes).digest("hex")!==sha256)throw Error("Pinned Spectacle WASM mismatch");
+let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619)>>>0;
+const packed=gzipSync(bytes,{level:9}).toString("base64");
+const m={schema:1,key:"spectacle-v1",kind:"spectacle",abi:1,bytes:bytes.length,sha256,fnv1a32:h.toString(16).padStart(8,"0"),gzipBase64Chars:packed.length};
+const {makeTransfer}=new Script(read("transport/chunk-protocol.js")+"\n({makeTransfer})").runInNewContext();
+const {manifest,packets}=makeTransfer(m,packed,1024);
+const dir="transport/modules/spectacle-v1";
+mkdirSync(dir,{recursive:true});mkdirSync("payload",{recursive:true});mkdirSync("demo",{recursive:true});
+writeFileSync(dir+"/manifest.json",JSON.stringify(manifest,null,2)+"\n");
+for(const p of packets)writeFileSync(dir+"/packet-"+String(p.index).padStart(3,"0")+".json",JSON.stringify(p)+"\n");
+writeFileSync("payload/spectacle.gzip.b64",packed+"\n");
+let html=read(launcher);
+const replace=(a,b)=>{if(!html.includes(a))throw Error("Demo launcher contract changed: "+a.slice(0,70));html=html.replace(a,()=>b)};
+const section=(a,b,replacement)=>{const start=html.indexOf(a),end=html.indexOf(b,start+1);if(start<0||end<0)throw Error("Demo section missing "+a);html=html.slice(0,start)+replacement+html.slice(end)};
+section('<a href=', '<button id="retry">', `<p>ATUM · paste verified packet JSON, an array of packets, or the complete original gzip Base64. No download or file picker.</p>
+<progress id="chunks" value="0" max="${packets.length}"></progress><p id="count"></p>
+<textarea id="packet" rows="4" style="width:100%;box-sizing:border-box" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<button id="paste">Paste from clipboard</button>
+<button id="save">Verify &amp; save packets</button>
+<button id="finish">Install verified module &amp; play</button>
+`);
+replace('const DB="SPECTACLE_DEMO",STORE="modules",KEY=PIN.sha256;', 'const expected='+JSON.stringify(manifest)+';\n'+["storage/write-core.js","transport/chunk-protocol.js","storage/chunk-transport.js","storage/adapted-module.js"].map(read).join("\n"));
+replace("async function bootSpectacle(bytes){\n const mod=await WebAssembly.compile(bytes);","async function bootSpectacle(mod){");
+section("async function verify(bytes)","let running=false,busy=false;",`const transport=createChunkTransport(indexedDB,globalThis.crypto?.subtle,expected);
+const modules=createAtumAdaptedModuleStore(indexedDB,globalThis.crypto?.subtle,async mod=>{
+ const e=await bootSpectacle(mod);
+ if(e.demo_duration()!==PIN.duration)throw Error("Unexpected show duration");
+ if(e.demo_frame(1)!==0)throw Error("Native first frame failed");
+ const p=e.demo_pixels();if(!Number.isInteger(p)||p<0||p+PIN.width*PIN.height*2>e.memory.buffer.byteLength)throw Error("Invalid framebuffer");
+ return e;
+});
+`);
+section("async function launch(bytes,remember){"," const cv=", "async function launch(e){\n const saved=true;\n");
+section("async function auto(){","return auto();",`function show(p){
+ $("chunks").max=p.total;$("chunks").value=p.received;
+ $("count").textContent=p.received+" / "+p.total+" · missing: "+p.missing.join(", ");
+ $("finish").disabled=!p.complete;
+}
+async function refresh(){
+ try{show(await transport.status())}catch(err){
+  if(String(err.message).includes("ATUM_BOOT missing; creation aborted"))show({total:expected.chunks.length,received:0,missing:expected.chunks.map(c=>c.index),complete:false});
+  else throw err;
+ }
+}
+async function run(fn){
+ if(busy||running)return;busy=true;
+ try{await fn()}catch(err){fail(err)}finally{busy=false}
+}
+async function auto(){
+ return run(async()=>{
+  try{const loaded=await modules.load(expected.module);await launch(loaded.instance)}
+  catch(err){fail(err);await refresh()}
+ });
+}
+$("paste").disabled=typeof navigator.clipboard?.readText!=="function";
+$("paste").onclick=()=>run(async()=>{const value=await navigator.clipboard.readText();transport.parse(value);$("packet").value=value});
+$("save").onclick=()=>run(async()=>{const p=await transport.accept(transport.parse($("packet").value));$("packet").value="";show(p);$("message").textContent="Verified packets saved"});
+$("finish").onclick=()=>run(async()=>{const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance)});
+$("retry").onclick=auto;
+`);
+replace("Looking for verified Demo module...","Looking for ATUM spectacle-v1...");
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new Script(script);
+if(/\bfetch\(|type="file"|SPECTACLE_DEMO/.test(html))throw Error("Unexpected transport");
+writeFileSync("demo/spectacle-managed.html",html);
+// Execute the exact adapter against the authentic binary and render a real frame.
+const runtime=script.split("// BEGIN RUNTIME")[1].split("// END RUNTIME")[0];
+const boot=new Script(runtime+"\nbootSpectacle").runInNewContext({WebAssembly,DataView,performance});
+const e=await boot(await WebAssembly.compile(bytes));
+if(e.demo_duration()!==120||e.demo_frame(1)!==0||e.demo_pixels()+1280*720*2>e.memory.buffer.byteLength)throw Error("Native frame check failed");
+console.log("PASS | authentic Spectacle WASM, "+packets.length+" packets, ABI and first frame");

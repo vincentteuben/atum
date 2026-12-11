@@ -39,3 +39,21 @@ jobs:
       - run: ./.pio/build/windows/program.exe
       - run: pio run -e windows -t check
       - run: python test/flame_image_test.py .pio/build/windows/program.exe
+      - name: Package portable Windows FLAME
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item .pio/build/windows/program.exe dist/ATUM-FLAME-win64.exe
+          Copy-Item design/flame_logo_512x512_RGB565.bin dist/
+          Copy-Item tools/launch_windows.cmd dist/START-ATUM.cmd
+          Push-Location dist
+          cmd /c START-ATUM.cmd --no-open
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path flame.bmp)) { exit 1 }
+          Remove-Item flame.bmp
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATUM-FLAME-win64
+          path: dist/
+          if-no-files-found: error

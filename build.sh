@@ -28,6 +28,15 @@ case "$target" in
         fi
         ;;
     null) exec ".pio/build/null/program" ;;
-    windows) exec ".pio/build/$target/program.exe" ;;
+    windows)
+        image="$PWD/.pio/build/windows/flame.bmp"
+        rm -f "$image"
+        .pio/build/windows/program.exe design/flame_logo_512x512_RGB565.bin "$image"
+        if [ "${ATUM_NO_OPEN:-0}" != 1 ]; then
+            cmd.exe //c start "" "$(cygpath -w "$image")"
+        else
+            echo "FLAME: $image"
+        fi
+        ;;
     llm) echo "Open .pio/build/$target/spark.html or transfer.html in the target host." ;;
 esac

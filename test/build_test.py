@@ -21,10 +21,12 @@ with tempfile.TemporaryDirectory() as tmp:
     script(bin_dir / 'uname', 'echo "$HOST_OS"\n')
     script(bin_dir / 'pio', 'echo "BUILD $*"\nexit "$BUILD_STATUS"\n')
     script(bin_dir / 'xdg-open', 'test -f "$1" || exit 6\necho OPEN\n')
+    script(bin_dir / 'cygpath', 'echo "$2"\n')
+    script(bin_dir / 'cmd.exe', 'test -f "$4" || exit 6\necho OPEN\n')
     for target in ('ubuntu', 'null', 'windows'):
         name = 'program.exe' if target == 'windows' else 'program'
         script(root / '.pio/build' / target / name,
-               'echo "RUN ' + target + '"\n' + ('if [ "$RUN_STATUS" = 0 ]; then touch "$2"; fi\n' if target == 'ubuntu' else '') + 'exit "$RUN_STATUS"\n')
+               'echo "RUN ' + target + '"\n' + ('if [ "$RUN_STATUS" = 0 ]; then touch "$2"; fi\n' if target in ('ubuntu', 'windows') else '') + 'exit "$RUN_STATUS"\n')
 
     def run(*args, host='Linux', build=0, status=0, display=':0', no_open='0'):
         env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
@@ -36,9 +38,13 @@ with tempfile.TemporaryDirectory() as tmp:
     for args, host, target in [((), 'Linux', 'ubuntu'), ((), 'MINGW64_NT', 'windows'),
                                (('null',), 'Linux', 'null')]:
         r = run(*args, host=host)
-        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'RUN {target}'] + (['OPEN'] if target == 'ubuntu' else [])
+        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'RUN {target}'] + (['OPEN'] if target in ('ubuntu', 'windows') else [])
     r = run(no_open='1')
     assert r.returncode == 0 and 'OPEN' not in r.stdout and 'FLAME:' in r.stdout
+    r = run('windows', no_open='1')
+    assert r.returncode == 0 and 'OPEN' not in r.stdout and 'FLAME:' in r.stdout
+    r = run('windows', status=9)
+    assert r.returncode == 9 and 'OPEN' not in r.stdout
     r = run(display='')
     assert r.returncode == 0 and 'OPEN' not in r.stdout
     r = run(build=7)

@@ -16,7 +16,7 @@ No application dependencies.
 
     sh build.sh
 
-Build and immediately run the native executable. On Ubuntu, verify the 512 x 512 RGB565 logo (512 KiB) and open the PPM produced from verified RAM with `xdg-open`. Headless systems and `ATUM_NO_OPEN=1` skip the viewer. No graphics library is linked. A failed build or verification never opens a stale image.
+Build and immediately run the native executable. On Ubuntu, verify the 512 x 512 RGB565 logo (512 KiB) and open the PPM produced from verified RAM with `xdg-open`. Headless systems and `ATUM_NO_OPEN=1` skip the viewer. On Windows, the same verified pixels are written as BMP and opened by the default image viewer. No graphics library is linked. A failed build or verification never opens a stale image.
 
 The shell script selects Ubuntu on Linux and Windows on MSYS/MinGW/Cygwin.
 Override explicitly with `sh build.sh null|ubuntu|windows|ipad|llm` (choose one).
@@ -28,6 +28,10 @@ with the same 4x logo centred vertically. Each is copied to poisoned RAM
 and read back 1000 times. Reported CPU time covers local copy + verification,
 not inter-host transport. `python3 tools/check.py` checks both SPARK and FLAME
 against the original PNG, including corruption and guard bytes.
+
+## Windows / no compiler
+
+Download the `ATUM-FLAME-win64` artifact from a successful [GitHub Actions run](https://github.com/vincentteuben/atum/actions), extract the ZIP, and double-click `START-ATUM.cmd`. The package contains the native executable and original RGB565 bytes, not a pre-rendered preview. No compiler or additional runtime installation is needed for the MinGW x64 build. The executable is unsigned; respect host security policies. Use `START-ATUM.cmd --no-open` for a headless test.
 
 ## iPad / a-Shell
 
@@ -49,7 +53,7 @@ builds also install Clang with wasm32 support and wasm-ld.
 | --- | --- |
 | null | `pio run -e null -t check` |
 | ubuntu | `pio run -e ubuntu`, then `.pio/build/ubuntu/program` |
-| windows | `pio run -e windows`, then `.pio/build/windows/program.exe` (MinGW GCC on PATH) |
+| windows | `sh build.sh` from Git Bash (MinGW GCC and PlatformIO on PATH); or portable CI artifact |
 | ipad | `sh build.sh` in a-Shell; `pio run -e ipad` remains available on desktop |
 | llm | `pio run -e llm` |
 
@@ -81,7 +85,7 @@ No host-to-host delivery or application boot is claimed until observed.
 
 ## FLAME visual acceptance
 
-Ubuntu uses the pinned `design/flame_logo_512x512_RGB565.bin` (little-endian RGB565; FNV-1a c956eba4), an offline 2x supersampled raster of the phone logo geometry. Reproduce with `node tools/make_flame_fixture.mjs`. It is not the separately generated illustration. The native host alone converts verified bytes to PPM. Windows supports the same explicit source/output arguments to its executable; automatic viewing is currently Ubuntu only.
+Ubuntu uses the pinned `design/flame_logo_512x512_RGB565.bin` (little-endian RGB565; FNV-1a c956eba4), an offline 2x supersampled raster of the phone logo geometry. Reproduce with `node tools/make_flame_fixture.mjs`. It is not the separately generated illustration. The native host alone converts verified bytes to PPM. Windows uses the identical RGB565 fixture and checksum, converts verified RAM to 24-bit BMP, and opens it with the OS viewer.
 
 [Full-colour runner](demo/flame.html): the original phone vector interpretation of the ATUM logo,
 including the crown, rendered at the canvas CSS width multiplied by device pixel ratio.

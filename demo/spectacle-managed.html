@@ -1,0 +1,318 @@
+<div style="background:#080510;color:#e5cc98;border-radius:12px;overflow:hidden;font:13px system-ui">
+<canvas id="screen" width="1280" height="720" style="display:none;width:100%;height:auto"></canvas>
+<div id="boot" style="min-height:220px;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center">
+<div style="font-size:30px;letter-spacing:5px;font-weight:bold">SPECTACLE</div>
+<div>RAITH / RASTA / KEHMRA · THE TEN CHAPTERS</div>
+<div id="message" role="status">Looking for ATUM spectacle-v1...</div>
+<div id="install" hidden>
+<p>ATUM · paste verified packet JSON, an array of packets, or the complete original gzip Base64. No download or file picker.</p>
+<progress id="chunks" value="0" max="128"></progress><p id="count"></p>
+<textarea id="packet" rows="4" style="width:100%;box-sizing:border-box" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<button id="paste">Paste from clipboard</button>
+<button id="save">Verify &amp; save packets</button>
+<button id="finish">Install verified module &amp; play</button>
+<button id="retry">Check saved module again</button>
+</div></div>
+<div style="padding:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff20">
+<button id="pause" disabled>Pause</button><button id="reset" disabled>Reset</button>
+<select id="chapter" disabled><option value="0">01 Genesis</option><option value="1">02 RASTA Rampage</option><option value="2">03 Type Gallery</option><option value="3">04 Prism</option><option value="4">05 Pocket GUI</option><option value="5">06 Hyperspace</option><option value="6">07 Neon Circuit</option><option value="7">08 Impossible Cube</option><option value="8">09 Kaleidoscope</option><option value="9">10 Apotheosis</option><option value="original">Original</option></select>
+<label>Speed <input id="speed" type="range" min=".2" max="3" step=".1" value="1" style="width:65px"></label>
+<span id="status" role="status" style="margin-left:auto">BOOTING</span>
+</div>
+<div style="height:3px;background:#1a1424"><div id="progress" style="height:100%;background:#a78bfa;width:0%"></div></div>
+</div>
+<script>
+(()=>{
+const PIN={"schema":1,"source":"5fac09cf9943728c70f57b205125ec40aec8ddab","release":"spectacle-complete","bytes":281856,"sha256":"1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6","width":1280,"height":720,"format":"RGB565","duration":120,"chapters":10,"url":"https://github.com/vincentteuben/Demo/releases/download/spectacle-complete/spectacle.wasm"};
+const $=id=>document.getElementById(id);
+const expected={"schema":1,"codec":"gzip+base64","id":"spectacle-v1:1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6:1024","chunkChars":1024,"totalChars":130348,"module":{"schema":1,"key":"spectacle-v1","kind":"spectacle","abi":1,"bytes":281856,"sha256":"1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6","fnv1a32":"5c639e6e","gzipBase64Chars":130348},"chunks":[{"index":0,"chars":1024,"fnv1a32":"d4c25e3c"},{"index":1,"chars":1024,"fnv1a32":"2b144a41"},{"index":2,"chars":1024,"fnv1a32":"e63ac73d"},{"index":3,"chars":1024,"fnv1a32":"feee6447"},{"index":4,"chars":1024,"fnv1a32":"cd6d1e63"},{"index":5,"chars":1024,"fnv1a32":"72bec8ae"},{"index":6,"chars":1024,"fnv1a32":"63c4c00b"},{"index":7,"chars":1024,"fnv1a32":"daacb8b1"},{"index":8,"chars":1024,"fnv1a32":"c720d0e2"},{"index":9,"chars":1024,"fnv1a32":"dfc13ff1"},{"index":10,"chars":1024,"fnv1a32":"b0203c34"},{"index":11,"chars":1024,"fnv1a32":"32c7989e"},{"index":12,"chars":1024,"fnv1a32":"adb78fb6"},{"index":13,"chars":1024,"fnv1a32":"788fc555"},{"index":14,"chars":1024,"fnv1a32":"3510a246"},{"index":15,"chars":1024,"fnv1a32":"fa0b1a51"},{"index":16,"chars":1024,"fnv1a32":"0a6108a2"},{"index":17,"chars":1024,"fnv1a32":"e005fe6a"},{"index":18,"chars":1024,"fnv1a32":"bc12d526"},{"index":19,"chars":1024,"fnv1a32":"f840248d"},{"index":20,"chars":1024,"fnv1a32":"0a0c27ee"},{"index":21,"chars":1024,"fnv1a32":"cabd0586"},{"index":22,"chars":1024,"fnv1a32":"f314b86d"},{"index":23,"chars":1024,"fnv1a32":"f0e9afef"},{"index":24,"chars":1024,"fnv1a32":"94eb5b16"},{"index":25,"chars":1024,"fnv1a32":"72cfee3d"},{"index":26,"chars":1024,"fnv1a32":"3eb9ae53"},{"index":27,"chars":1024,"fnv1a32":"90430b16"},{"index":28,"chars":1024,"fnv1a32":"fc5d5874"},{"index":29,"chars":1024,"fnv1a32":"8aab2929"},{"index":30,"chars":1024,"fnv1a32":"1ecec37d"},{"index":31,"chars":1024,"fnv1a32":"c43d67d4"},{"index":32,"chars":1024,"fnv1a32":"611a799a"},{"index":33,"chars":1024,"fnv1a32":"d298a543"},{"index":34,"chars":1024,"fnv1a32":"7c4d3ce3"},{"index":35,"chars":1024,"fnv1a32":"5fe37a75"},{"index":36,"chars":1024,"fnv1a32":"da175218"},{"index":37,"chars":1024,"fnv1a32":"aac79ced"},{"index":38,"chars":1024,"fnv1a32":"7cf506b9"},{"index":39,"chars":1024,"fnv1a32":"f2b1afa1"},{"index":40,"chars":1024,"fnv1a32":"fc9346b9"},{"index":41,"chars":1024,"fnv1a32":"28351d51"},{"index":42,"chars":1024,"fnv1a32":"479b9cb8"},{"index":43,"chars":1024,"fnv1a32":"18d29ead"},{"index":44,"chars":1024,"fnv1a32":"5f7ff022"},{"index":45,"chars":1024,"fnv1a32":"ef0e93cc"},{"index":46,"chars":1024,"fnv1a32":"f2ab174f"},{"index":47,"chars":1024,"fnv1a32":"13e8850e"},{"index":48,"chars":1024,"fnv1a32":"b34d75b6"},{"index":49,"chars":1024,"fnv1a32":"f055fc35"},{"index":50,"chars":1024,"fnv1a32":"485b8330"},{"index":51,"chars":1024,"fnv1a32":"2316204c"},{"index":52,"chars":1024,"fnv1a32":"4eca0919"},{"index":53,"chars":1024,"fnv1a32":"773cd396"},{"index":54,"chars":1024,"fnv1a32":"7d5fef6d"},{"index":55,"chars":1024,"fnv1a32":"7dcfec3f"},{"index":56,"chars":1024,"fnv1a32":"5d47c3a2"},{"index":57,"chars":1024,"fnv1a32":"869b8a0d"},{"index":58,"chars":1024,"fnv1a32":"13cb9ab6"},{"index":59,"chars":1024,"fnv1a32":"d72fcafd"},{"index":60,"chars":1024,"fnv1a32":"b65981fd"},{"index":61,"chars":1024,"fnv1a32":"ded8bda9"},{"index":62,"chars":1024,"fnv1a32":"fe2327fb"},{"index":63,"chars":1024,"fnv1a32":"3c91f1c0"},{"index":64,"chars":1024,"fnv1a32":"ecbf0e91"},{"index":65,"chars":1024,"fnv1a32":"cb90f57c"},{"index":66,"chars":1024,"fnv1a32":"8a774acb"},{"index":67,"chars":1024,"fnv1a32":"ca790b6c"},{"index":68,"chars":1024,"fnv1a32":"c58b1c7d"},{"index":69,"chars":1024,"fnv1a32":"ef7b3321"},{"index":70,"chars":1024,"fnv1a32":"05010dbb"},{"index":71,"chars":1024,"fnv1a32":"70094f4a"},{"index":72,"chars":1024,"fnv1a32":"8a76bfb3"},{"index":73,"chars":1024,"fnv1a32":"9e47d5f9"},{"index":74,"chars":1024,"fnv1a32":"e7eb7741"},{"index":75,"chars":1024,"fnv1a32":"839b5b3b"},{"index":76,"chars":1024,"fnv1a32":"ca4f1b22"},{"index":77,"chars":1024,"fnv1a32":"28fc2e8c"},{"index":78,"chars":1024,"fnv1a32":"c215841a"},{"index":79,"chars":1024,"fnv1a32":"fae825ee"},{"index":80,"chars":1024,"fnv1a32":"9384e56d"},{"index":81,"chars":1024,"fnv1a32":"82911aaa"},{"index":82,"chars":1024,"fnv1a32":"8f69e557"},{"index":83,"chars":1024,"fnv1a32":"3df167ce"},{"index":84,"chars":1024,"fnv1a32":"9bc23eb6"},{"index":85,"chars":1024,"fnv1a32":"9765c11c"},{"index":86,"chars":1024,"fnv1a32":"9c76a5d1"},{"index":87,"chars":1024,"fnv1a32":"e492c4f4"},{"index":88,"chars":1024,"fnv1a32":"1bf4e615"},{"index":89,"chars":1024,"fnv1a32":"14b13d93"},{"index":90,"chars":1024,"fnv1a32":"0484018e"},{"index":91,"chars":1024,"fnv1a32":"85032153"},{"index":92,"chars":1024,"fnv1a32":"717d3fd8"},{"index":93,"chars":1024,"fnv1a32":"37d677ff"},{"index":94,"chars":1024,"fnv1a32":"e0b9bce4"},{"index":95,"chars":1024,"fnv1a32":"a960a516"},{"index":96,"chars":1024,"fnv1a32":"49aa648b"},{"index":97,"chars":1024,"fnv1a32":"d82c90a6"},{"index":98,"chars":1024,"fnv1a32":"b96d843c"},{"index":99,"chars":1024,"fnv1a32":"dbb9d6ea"},{"index":100,"chars":1024,"fnv1a32":"2d9ef185"},{"index":101,"chars":1024,"fnv1a32":"cb7f21f3"},{"index":102,"chars":1024,"fnv1a32":"a11ad8c0"},{"index":103,"chars":1024,"fnv1a32":"8a3ee910"},{"index":104,"chars":1024,"fnv1a32":"5fa64cdc"},{"index":105,"chars":1024,"fnv1a32":"c0f6958c"},{"index":106,"chars":1024,"fnv1a32":"b311cb03"},{"index":107,"chars":1024,"fnv1a32":"082bcb34"},{"index":108,"chars":1024,"fnv1a32":"34b26d47"},{"index":109,"chars":1024,"fnv1a32":"109f5786"},{"index":110,"chars":1024,"fnv1a32":"87b0a14c"},{"index":111,"chars":1024,"fnv1a32":"57706302"},{"index":112,"chars":1024,"fnv1a32":"17aa2353"},{"index":113,"chars":1024,"fnv1a32":"5067e31a"},{"index":114,"chars":1024,"fnv1a32":"57ab9248"},{"index":115,"chars":1024,"fnv1a32":"1a9f9095"},{"index":116,"chars":1024,"fnv1a32":"bdd45cae"},{"index":117,"chars":1024,"fnv1a32":"b8135519"},{"index":118,"chars":1024,"fnv1a32":"d59ac36c"},{"index":119,"chars":1024,"fnv1a32":"80d2967d"},{"index":120,"chars":1024,"fnv1a32":"f1663437"},{"index":121,"chars":1024,"fnv1a32":"d4f3a452"},{"index":122,"chars":1024,"fnv1a32":"f1c943b8"},{"index":123,"chars":1024,"fnv1a32":"ca688918"},{"index":124,"chars":1024,"fnv1a32":"86f3e622"},{"index":125,"chars":1024,"fnv1a32":"2486e7fc"},{"index":126,"chars":1024,"fnv1a32":"c6f702fa"},{"index":127,"chars":300,"fnv1a32":"58a01a7c"}]};
+// ATUM module store: transaction core for explicit installation.
+function createAtumStore(idb, subtle){
+ const DB="ATUM_BOOT", STORE="modules";
+ function open(allowCreate=false){
+  return new Promise((resolve,reject)=>{
+   const req=idb.open(DB);let aborted=false,blocked=false;
+   req.onupgradeneeded=()=>{if(!allowCreate||blocked){aborted=true;req.transaction.abort()}else req.result.createObjectStore(STORE)};
+   req.onerror=()=>reject(aborted?Error(DB+" missing; creation aborted"):req.error||Error("Storage unavailable"));
+   req.onblocked=()=>{blocked=true;reject(Error("Storage blocked"))};
+   req.onsuccess=()=>{if(blocked)req.result.close();else resolve(req.result)};
+  });
+ }
+ async function transaction(mode,operation,allowCreate=false){
+  const db=await open(allowCreate);
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,mode);
+   let result, failure;
+   tx.oncomplete=()=>resolve(result);
+   tx.onerror=tx.onabort=()=>reject(failure||tx.error||Error("Storage transaction failed"));
+   try{operation(tx.objectStore(STORE),v=>{result=v},e=>{failure=e;tx.abort()})}catch(e){failure=e;tx.abort()}
+  })}finally{db.close()}
+ }
+ function validKey(key){if(typeof key!=="string"||!/^[-a-zA-Z0-9_.:]{1,160}$/.test(key))throw Error("Invalid module key")}
+ async function read(key){validKey(key);return transaction("readonly",(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(r.result)})}
+ async function exists(key){return (await read(key))!==undefined}
+ async function list(){return transaction("readonly",(s,done)=>{const r=s.getAllKeys();r.onsuccess=()=>done(r.result)})}
+ function asBytes(v){
+  if(v instanceof ArrayBuffer)return new Uint8Array(v);
+  if(ArrayBuffer.isView(v))return new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+  throw Error("Expected binary module bytes");
+ }
+ function fnv32(b){let h=2166136261;for(const x of b)h=Math.imul(h^x,16777619)>>>0;return h.toString(16).padStart(8,"0")}
+ function checkManifest(m){
+  if(!m||m.schema!==1||!Number.isSafeInteger(m.bytes)||m.bytes<=0||!Number.isSafeInteger(m.abi)||m.abi<0||typeof m.kind!=="string"||!/^[a-f0-9]{64}$/.test(m.sha256)||!/^[a-f0-9]{8}$/.test(m.fnv1a32))throw Error("Invalid module manifest");
+  validKey(m.key);
+ }
+ async function verify(m,data){
+  checkManifest(m);const bytes=Uint8Array.from(asBytes(data));
+  if(bytes.length!==m.bytes||fnv32(bytes)!==m.fnv1a32)throw Error("Module integrity mismatch: "+m.key);
+  if(!subtle)throw Error("SHA-256 unavailable");
+  const digest=Array.from(new Uint8Array(await subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  if(digest!==m.sha256)throw Error("SHA-256 mismatch: "+m.key);
+  const module=await WebAssembly.compile(bytes);
+  if(WebAssembly.Module.imports(module).length)throw Error("Unexpected module imports");
+  return {bytes,module};
+ }
+ async function load(key,expected){
+  checkManifest(expected);if(key!==expected.key)throw Error("Module key mismatch");
+  const record=await read(key);if(!record)throw Error("Module not installed: "+key);
+  for(const k of ["key","schema","abi","kind","bytes","fnv1a32","sha256"])if(record.manifest?.[k]!==expected[k])throw Error("Stored manifest mismatch: "+k);
+  return verify(expected,record.bytes);
+ }
+ return {read,exists,list,load,verify,transaction};
+}
+
+// Generic, deterministic packetization of an existing gzip Base64 payload.
+function chunkFNV(text){
+ let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;
+ return h.toString(16).padStart(8,"0");
+}
+function makeTransfer(module,packed,chunkChars=1024){
+ if(typeof packed!=="string"||!packed.length||packed.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(packed))throw Error("Invalid gzip Base64");
+ if(!Number.isSafeInteger(chunkChars)||chunkChars<4||chunkChars>16384||chunkChars%4)throw Error("Invalid chunk size");
+ if(!/^[-a-zA-Z0-9_.:]{1,60}$/.test(module.key)||!/^[a-f0-9]{64}$/.test(module.sha256)||module.gzipBase64Chars!==packed.length)throw Error("Invalid module transport manifest");
+ const id=module.key+":"+module.sha256+":"+chunkChars;
+ const packets=[],chunks=[];
+ for(let pos=0;pos<packed.length;pos+=chunkChars){
+  const index=packets.length,data=packed.slice(pos,pos+chunkChars);
+  packets.push({transfer:id,index,data});chunks.push({index,chars:data.length,fnv1a32:chunkFNV(data)});
+ }
+ return {manifest:{schema:1,codec:"gzip+base64",id,chunkChars,totalChars:packed.length,module,chunks},packets};
+}
+
+// The transfer manifest is pinned by the caller, never by an incoming packet.
+function createChunkTransport(idb,subtle,expected){
+ const store=createAtumStore(idb,subtle);
+ const {module:m,chunks,id,chunkChars,totalChars}=expected;
+ if(expected.schema!==1||expected.codec!=="gzip+base64"||!/^[-a-zA-Z0-9_.:]{1,60}$/.test(m?.key)||!/^[a-f0-9]{64}$/.test(m.sha256)||!Number.isSafeInteger(chunkChars)||chunkChars<4||chunkChars>16384||chunkChars%4||id!==m.key+":"+m.sha256+":"+chunkChars||!Number.isSafeInteger(totalChars)||totalChars<=0||totalChars!==m.gzipBase64Chars||!Array.isArray(chunks)||chunks.length!==Math.ceil(totalChars/chunkChars)||chunks.some((c,i)=>c.index!==i||c.chars!==Math.min(chunkChars,totalChars-i*chunkChars)||!/^[a-f0-9]{8}$/.test(c.fnv1a32)))throw Error("Invalid transfer manifest");
+ const key="transfer:"+id;
+ const empty=()=>({schema:1,transfer:id,parts:{}});
+ function validate(p){
+  if(!p||p.transfer!==id||!Number.isSafeInteger(p.index)||p.index<0||p.index>=chunks.length||typeof p.data!=="string")throw Error("Invalid packet identity");
+  const c=chunks[p.index];
+  if(p.data.length!==c.chars||!(/^[A-Za-z0-9+/]+={0,2}$/).test(p.data)||chunkFNV(p.data)!==c.fnv1a32)throw Error("Packet integrity mismatch: "+p.index);
+  if(p.index!==chunks.length-1&&p.data.includes("="))throw Error("Unexpected Base64 padding");
+  return p;
+ }
+ function state(record){
+  const r=record===undefined?empty():record;
+  if(r.schema!==1||r.transfer!==id||!r.parts||typeof r.parts!=="object"||Array.isArray(r.parts))throw Error("Invalid staging record");
+  for(const [i,data] of Object.entries(r.parts)){
+   if(String(Number(i))!==i)throw Error("Invalid staged index");
+   validate({transfer:id,index:Number(i),data});
+  }
+  return r;
+ }
+ function progress(record){
+  const r=state(record),missing=chunks.filter(c=>!Object.hasOwn(r.parts,c.index)).map(c=>c.index);
+  return {received:chunks.length-missing.length,total:chunks.length,missing,complete:missing.length===0};
+ }
+ async function status(){return progress(await store.read(key))}
+ function parse(text){
+  const s=text.trim();
+  if(!s)throw Error("Paste packet JSON or the original full gzip Base64");
+  if(s[0]==="{"||s[0]==="["){
+   const v=JSON.parse(s);return (Array.isArray(v)?v:[v]).map(validate);
+  }
+  const raw=s.replace(/\s/g,"");
+  if(raw.length!==totalChars)throw Error("Full Base64 length mismatch; use indexed JSON for partial packets");
+  return chunks.map(c=>validate({transfer:id,index:c.index,data:raw.slice(c.index*chunkChars,c.index*chunkChars+c.chars)}));
+ }
+ async function accept(packets){
+  if(!Array.isArray(packets)||!packets.length)throw Error("No packets");
+  const incoming=packets.map(p=>({...validate(p)}));
+  return store.transaction("readwrite",(s,done,fail)=>{
+   const get=s.get(key);
+   get.onsuccess=()=>{try{
+    const r=state(get.result);let changed=false;
+    for(const p of incoming){
+     if(Object.hasOwn(r.parts,p.index)){
+      if(r.parts[p.index]!==p.data)throw Error("Conflicting packet: "+p.index);
+     }else{r.parts[p.index]=p.data;changed=true}
+    }
+    const result=progress(r);
+    if(!changed){done(result);return}
+    const put=s.put(r,key);put.onsuccess=()=>done(result);
+   }catch(e){fail(e)}};
+  },true);
+ }
+ async function assemble(){
+  const r=state(await store.read(key));
+  const p=progress(r);if(!p.complete)throw Error("Missing packets: "+p.missing.join(", "));
+  const encoded=chunks.map(c=>r.parts[c.index]).join("");
+  if(encoded.length!==totalChars)throw Error("Assembled length mismatch");
+  return encoded;
+ }
+ async function install(validateAbi=()=>{}){
+  const encoded=await assemble();
+  const packed=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0));
+  if(typeof DecompressionStream!=="function")throw Error("GZIP unavailable");
+  const bytes=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return createAtumInstaller(idb,subtle).install(m,bytes,validateAbi);
+ }
+ return {status,parse,accept,assemble,install};
+}
+
+// Explicit adapter for pinned modules with host imports; existing zero-import APIs remain strict.
+function createAtumAdaptedModuleStore(idb,subtle,validate){
+ const store=createAtumStore(idb,subtle);
+ if(typeof validate!=="function")throw Error("Explicit module adapter required");
+ async function verify(m,data){
+  if(!m||m.schema!==1||!/^[-a-zA-Z0-9_.:]{1,60}$/.test(m.key)||!Number.isSafeInteger(m.abi)||m.abi<0||typeof m.kind!=="string"||!Number.isSafeInteger(m.bytes)||m.bytes<=0||!/^[a-f0-9]{64}$/.test(m.sha256)||!/^[a-f0-9]{8}$/.test(m.fnv1a32))throw Error("Invalid manifest");
+  if(!(data instanceof ArrayBuffer)&&!ArrayBuffer.isView(data))throw Error("Expected module bytes");
+  const bytes=Uint8Array.from(data instanceof ArrayBuffer?new Uint8Array(data):new Uint8Array(data.buffer,data.byteOffset,data.byteLength));
+  let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619)>>>0;
+  if(bytes.length!==m.bytes||h.toString(16).padStart(8,"0")!==m.fnv1a32)throw Error("Module integrity mismatch");
+  if(!subtle)throw Error("SHA-256 unavailable");
+  const hash=Array.from(new Uint8Array(await subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  if(hash!==m.sha256)throw Error("SHA-256 mismatch");
+  const module=await WebAssembly.compile(bytes);
+  const instance=await validate(module);
+  return {bytes,instance};
+ }
+ async function load(m){
+  const record=await store.read(m.key);if(!record)throw Error("Module not installed: "+m.key);
+  for(const k of ["key","schema","abi","kind","bytes","fnv1a32","sha256"])if(record.manifest?.[k]!==m[k])throw Error("Stored manifest mismatch: "+k);
+  return verify(m,record.bytes);
+ }
+ async function install(m,data){
+  const pinned=Object.freeze({...m});
+  const verified=await verify(pinned,data);
+  const result=await store.transaction("readwrite",(s,done,fail)=>{
+   const get=s.get(pinned.key);get.onsuccess=()=>{
+    if(get.result!==undefined){
+     if(get.result?.manifest?.sha256!==pinned.sha256){fail(Error("Module key occupied"));return}
+     done("already installed");return;
+    }
+    const add=s.add({manifest:pinned,bytes:verified.bytes},pinned.key);add.onsuccess=()=>done("installed");
+   };
+  },true);
+  return {result,...await load(pinned)};
+ }
+ async function installTransfer(transport,m){
+  const encoded=await transport.assemble();
+  const packed=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0));
+  if(typeof DecompressionStream!=="function")throw Error("GZIP unavailable");
+  const bytes=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return install(m,bytes);
+ }
+ return {load,install,installTransfer};
+}
+
+// BEGIN RUNTIME
+async function bootSpectacle(mod){
+ let e;
+ const dv=()=>new DataView(e.memory.buffer);
+ const wasi={
+  proc_exit:code=>{throw Error("WASM exit "+code)},
+  fd_write:(fd,iov,n,written)=>{let total=0;const v=dv();for(let i=0;i<n;i++)total+=v.getUint32(iov+i*8+4,true);v.setUint32(written,total,true);return 0},
+  fd_close:()=>8,fd_seek:()=>8,fd_read:()=>8,fd_fdstat_get:()=>8,
+  environ_sizes_get:(a,b)=>{dv().setUint32(a,0,true);dv().setUint32(b,0,true);return 0},
+  environ_get:()=>0,args_sizes_get:(a,b)=>{dv().setUint32(a,0,true);dv().setUint32(b,0,true);return 0},args_get:()=>0,
+  clock_time_get:(id,precision,p)=>{dv().setBigUint64(p,BigInt(Math.floor(performance.now()*1e6)),true);return 0}
+ };
+ const env={emscripten_notify_memory_growth:()=>{},emscripten_resize_heap:()=>0,abort:()=>{throw Error("WASM abort")}};
+ const imports={wasi_snapshot_preview1:wasi,env};
+ for(const i of WebAssembly.Module.imports(mod)){
+  if(i.kind!=="function"||typeof imports[i.module]?.[i.name]!=="function")throw Error("Unsupported WASM import "+i.module+"."+i.name);
+ }
+ e=(await WebAssembly.instantiate(mod,imports)).exports;
+ for(const n of ["demo_width","demo_height","demo_pixels","demo_init","demo_frame","demo_original_frame","demo_duration","demo_chapter"])if(typeof e[n]!=="function")throw Error("Missing export "+n);
+ if(!(e.memory instanceof WebAssembly.Memory))throw Error("Missing memory");
+ if(typeof e._initialize==="function")e._initialize();else throw Error("Missing reactor initializer");
+ if(e.demo_width()!==1280||e.demo_height()!==720||e.demo_init()!==0)throw Error("Spectacle init failed");
+ return e;
+}
+// END RUNTIME
+const transport=createChunkTransport(indexedDB,globalThis.crypto?.subtle,expected);
+const modules=createAtumAdaptedModuleStore(indexedDB,globalThis.crypto?.subtle,async mod=>{
+ const e=await bootSpectacle(mod);
+ if(e.demo_duration()!==PIN.duration)throw Error("Unexpected show duration");
+ if(e.demo_frame(1)!==0)throw Error("Native first frame failed");
+ const p=e.demo_pixels();if(!Number.isInteger(p)||p<0||p+PIN.width*PIN.height*2>e.memory.buffer.byteLength)throw Error("Invalid framebuffer");
+ return e;
+});
+let running=false,busy=false;
+function fail(err){
+ $("message").textContent=String(err.message||err);
+ $("install").hidden=false;$("status").textContent="NOT LOADED";
+}
+async function launch(e){
+ const saved=true;
+ const cv=$("screen"),ctx=cv.getContext("2d",{alpha:false}),img=ctx.createImageData(PIN.width,PIN.height);
+ let t=1,last=performance.now(),stamp=last,count=0,playing=true,speed=1,original=false;
+ function render(){
+  if((original?e.demo_original_frame(t):e.demo_frame(t))!==0)throw Error("Native frame failed");
+  const p=new Uint8Array(e.memory.buffer,e.demo_pixels(),PIN.width*PIN.height*2),o=img.data;
+  for(let i=0;i<PIN.width*PIN.height;i++){
+   const v=p[2*i]*256+p[2*i+1];o[4*i]=(v>>11)*255/31;o[4*i+1]=((v>>5)&63)*255/63;o[4*i+2]=(v&31)*255/31;o[4*i+3]=255;
+  }
+  ctx.putImageData(img,0,0);count++;
+  if(!original){$("chapter").value=String(e.demo_chapter(t));$("progress").style.width=(100*t/PIN.duration)+"%"}
+  else $("progress").style.width="0%";
+ }
+ render();running=true;cv.style.display="block";$("boot").style.display="none";
+ $("pause").disabled=$("reset").disabled=$("chapter").disabled=false;
+ $("status").style.color="#86efac";$("status").textContent="RAITH ACTIVE · SHA-256 PASS"+(saved?" · SAVED":"");
+ $("pause").onclick=()=>{playing=!playing;$("pause").textContent=playing?"Pause":"Play"};
+ $("reset").onclick=()=>{t=0;render()};
+ $("speed").oninput=ev=>speed=Number(ev.target.value);
+ $("chapter").onchange=()=>{original=$("chapter").value==="original";t=original?0:12*Number($("chapter").value)+1;render()};
+ function tick(now){
+  try{
+   const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+   if(playing){t=(t+dt*speed)%(original?86400:PIN.duration);render()}
+   if(now-stamp>=1000){$("status").textContent="RAITH · "+(playing?Math.round(count*1000/(now-stamp))+" FPS":"PAUSED")+" · 720p"+(saved?" · SAVED":"");stamp=now;count=0}
+   requestAnimationFrame(tick);
+  }catch(err){$("status").textContent="FAIL: "+err.message}
+ }
+ requestAnimationFrame(tick);
+}
+function show(p){
+ $("chunks").max=p.total;$("chunks").value=p.received;
+ $("count").textContent=p.received+" / "+p.total+" · missing: "+p.missing.join(", ");
+ $("finish").disabled=!p.complete;
+}
+async function refresh(){
+ try{show(await transport.status())}catch(err){
+  if(String(err.message).includes("ATUM_BOOT missing; creation aborted"))show({total:expected.chunks.length,received:0,missing:expected.chunks.map(c=>c.index),complete:false});
+  else throw err;
+ }
+}
+async function run(fn){
+ if(busy||running)return;busy=true;
+ try{await fn()}catch(err){fail(err)}finally{busy=false}
+}
+async function auto(){
+ return run(async()=>{
+  try{const loaded=await modules.load(expected.module);await launch(loaded.instance)}
+  catch(err){fail(err);await refresh()}
+ });
+}
+$("paste").disabled=typeof navigator.clipboard?.readText!=="function";
+$("paste").onclick=()=>run(async()=>{const value=await navigator.clipboard.readText();transport.parse(value);$("packet").value=value});
+$("save").onclick=()=>run(async()=>{const p=await transport.accept(transport.parse($("packet").value));$("packet").value="";show(p);$("message").textContent="Verified packets saved"});
+$("finish").onclick=()=>run(async()=>{const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance)});
+$("retry").onclick=auto;
+return auto();
+})();
+</script>

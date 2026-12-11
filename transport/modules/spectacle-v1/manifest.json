@@ -1,0 +1,659 @@
+{
+  "schema": 1,
+  "codec": "gzip+base64",
+  "id": "spectacle-v1:1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6:1024",
+  "chunkChars": 1024,
+  "totalChars": 130348,
+  "module": {
+    "schema": 1,
+    "key": "spectacle-v1",
+    "kind": "spectacle",
+    "abi": 1,
+    "bytes": 281856,
+    "sha256": "1e797181258298f42d1ed83b24402102f79c11bec009cb98f6a1f829592f99f6",
+    "fnv1a32": "5c639e6e",
+    "gzipBase64Chars": 130348
+  },
+  "chunks": [
+    {
+      "index": 0,
+      "chars": 1024,
+      "fnv1a32": "d4c25e3c"
+    },
+    {
+      "index": 1,
+      "chars": 1024,
+      "fnv1a32": "2b144a41"
+    },
+    {
+      "index": 2,
+      "chars": 1024,
+      "fnv1a32": "e63ac73d"
+    },
+    {
+      "index": 3,
+      "chars": 1024,
+      "fnv1a32": "feee6447"
+    },
+    {
+      "index": 4,
+      "chars": 1024,
+      "fnv1a32": "cd6d1e63"
+    },
+    {
+      "index": 5,
+      "chars": 1024,
+      "fnv1a32": "72bec8ae"
+    },
+    {
+      "index": 6,
+      "chars": 1024,
+      "fnv1a32": "63c4c00b"
+    },
+    {
+      "index": 7,
+      "chars": 1024,
+      "fnv1a32": "daacb8b1"
+    },
+    {
+      "index": 8,
+      "chars": 1024,
+      "fnv1a32": "c720d0e2"
+    },
+    {
+      "index": 9,
+      "chars": 1024,
+      "fnv1a32": "dfc13ff1"
+    },
+    {
+      "index": 10,
+      "chars": 1024,
+      "fnv1a32": "b0203c34"
+    },
+    {
+      "index": 11,
+      "chars": 1024,
+      "fnv1a32": "32c7989e"
+    },
+    {
+      "index": 12,
+      "chars": 1024,
+      "fnv1a32": "adb78fb6"
+    },
+    {
+      "index": 13,
+      "chars": 1024,
+      "fnv1a32": "788fc555"
+    },
+    {
+      "index": 14,
+      "chars": 1024,
+      "fnv1a32": "3510a246"
+    },
+    {
+      "index": 15,
+      "chars": 1024,
+      "fnv1a32": "fa0b1a51"
+    },
+    {
+      "index": 16,
+      "chars": 1024,
+      "fnv1a32": "0a6108a2"
+    },
+    {
+      "index": 17,
+      "chars": 1024,
+      "fnv1a32": "e005fe6a"
+    },
+    {
+      "index": 18,
+      "chars": 1024,
+      "fnv1a32": "bc12d526"
+    },
+    {
+      "index": 19,
+      "chars": 1024,
+      "fnv1a32": "f840248d"
+    },
+    {
+      "index": 20,
+      "chars": 1024,
+      "fnv1a32": "0a0c27ee"
+    },
+    {
+      "index": 21,
+      "chars": 1024,
+      "fnv1a32": "cabd0586"
+    },
+    {
+      "index": 22,
+      "chars": 1024,
+      "fnv1a32": "f314b86d"
+    },
+    {
+      "index": 23,
+      "chars": 1024,
+      "fnv1a32": "f0e9afef"
+    },
+    {
+      "index": 24,
+      "chars": 1024,
+      "fnv1a32": "94eb5b16"
+    },
+    {
+      "index": 25,
+      "chars": 1024,
+      "fnv1a32": "72cfee3d"
+    },
+    {
+      "index": 26,
+      "chars": 1024,
+      "fnv1a32": "3eb9ae53"
+    },
+    {
+      "index": 27,
+      "chars": 1024,
+      "fnv1a32": "90430b16"
+    },
+    {
+      "index": 28,
+      "chars": 1024,
+      "fnv1a32": "fc5d5874"
+    },
+    {
+      "index": 29,
+      "chars": 1024,
+      "fnv1a32": "8aab2929"
+    },
+    {
+      "index": 30,
+      "chars": 1024,
+      "fnv1a32": "1ecec37d"
+    },
+    {
+      "index": 31,
+      "chars": 1024,
+      "fnv1a32": "c43d67d4"
+    },
+    {
+      "index": 32,
+      "chars": 1024,
+      "fnv1a32": "611a799a"
+    },
+    {
+      "index": 33,
+      "chars": 1024,
+      "fnv1a32": "d298a543"
+    },
+    {
+      "index": 34,
+      "chars": 1024,
+      "fnv1a32": "7c4d3ce3"
+    },
+    {
+      "index": 35,
+      "chars": 1024,
+      "fnv1a32": "5fe37a75"
+    },
+    {
+      "index": 36,
+      "chars": 1024,
+      "fnv1a32": "da175218"
+    },
+    {
+      "index": 37,
+      "chars": 1024,
+      "fnv1a32": "aac79ced"
+    },
+    {
+      "index": 38,
+      "chars": 1024,
+      "fnv1a32": "7cf506b9"
+    },
+    {
+      "index": 39,
+      "chars": 1024,
+      "fnv1a32": "f2b1afa1"
+    },
+    {
+      "index": 40,
+      "chars": 1024,
+      "fnv1a32": "fc9346b9"
+    },
+    {
+      "index": 41,
+      "chars": 1024,
+      "fnv1a32": "28351d51"
+    },
+    {
+      "index": 42,
+      "chars": 1024,
+      "fnv1a32": "479b9cb8"
+    },
+    {
+      "index": 43,
+      "chars": 1024,
+      "fnv1a32": "18d29ead"
+    },
+    {
+      "index": 44,
+      "chars": 1024,
+      "fnv1a32": "5f7ff022"
+    },
+    {
+      "index": 45,
+      "chars": 1024,
+      "fnv1a32": "ef0e93cc"
+    },
+    {
+      "index": 46,
+      "chars": 1024,
+      "fnv1a32": "f2ab174f"
+    },
+    {
+      "index": 47,
+      "chars": 1024,
+      "fnv1a32": "13e8850e"
+    },
+    {
+      "index": 48,
+      "chars": 1024,
+      "fnv1a32": "b34d75b6"
+    },
+    {
+      "index": 49,
+      "chars": 1024,
+      "fnv1a32": "f055fc35"
+    },
+    {
+      "index": 50,
+      "chars": 1024,
+      "fnv1a32": "485b8330"
+    },
+    {
+      "index": 51,
+      "chars": 1024,
+      "fnv1a32": "2316204c"
+    },
+    {
+      "index": 52,
+      "chars": 1024,
+      "fnv1a32": "4eca0919"
+    },
+    {
+      "index": 53,
+      "chars": 1024,
+      "fnv1a32": "773cd396"
+    },
+    {
+      "index": 54,
+      "chars": 1024,
+      "fnv1a32": "7d5fef6d"
+    },
+    {
+      "index": 55,
+      "chars": 1024,
+      "fnv1a32": "7dcfec3f"
+    },
+    {
+      "index": 56,
+      "chars": 1024,
+      "fnv1a32": "5d47c3a2"
+    },
+    {
+      "index": 57,
+      "chars": 1024,
+      "fnv1a32": "869b8a0d"
+    },
+    {
+      "index": 58,
+      "chars": 1024,
+      "fnv1a32": "13cb9ab6"
+    },
+    {
+      "index": 59,
+      "chars": 1024,
+      "fnv1a32": "d72fcafd"
+    },
+    {
+      "index": 60,
+      "chars": 1024,
+      "fnv1a32": "b65981fd"
+    },
+    {
+      "index": 61,
+      "chars": 1024,
+      "fnv1a32": "ded8bda9"
+    },
+    {
+      "index": 62,
+      "chars": 1024,
+      "fnv1a32": "fe2327fb"
+    },
+    {
+      "index": 63,
+      "chars": 1024,
+      "fnv1a32": "3c91f1c0"
+    },
+    {
+      "index": 64,
+      "chars": 1024,
+      "fnv1a32": "ecbf0e91"
+    },
+    {
+      "index": 65,
+      "chars": 1024,
+      "fnv1a32": "cb90f57c"
+    },
+    {
+      "index": 66,
+      "chars": 1024,
+      "fnv1a32": "8a774acb"
+    },
+    {
+      "index": 67,
+      "chars": 1024,
+      "fnv1a32": "ca790b6c"
+    },
+    {
+      "index": 68,
+      "chars": 1024,
+      "fnv1a32": "c58b1c7d"
+    },
+    {
+      "index": 69,
+      "chars": 1024,
+      "fnv1a32": "ef7b3321"
+    },
+    {
+      "index": 70,
+      "chars": 1024,
+      "fnv1a32": "05010dbb"
+    },
+    {
+      "index": 71,
+      "chars": 1024,
+      "fnv1a32": "70094f4a"
+    },
+    {
+      "index": 72,
+      "chars": 1024,
+      "fnv1a32": "8a76bfb3"
+    },
+    {
+      "index": 73,
+      "chars": 1024,
+      "fnv1a32": "9e47d5f9"
+    },
+    {
+      "index": 74,
+      "chars": 1024,
+      "fnv1a32": "e7eb7741"
+    },
+    {
+      "index": 75,
+      "chars": 1024,
+      "fnv1a32": "839b5b3b"
+    },
+    {
+      "index": 76,
+      "chars": 1024,
+      "fnv1a32": "ca4f1b22"
+    },
+    {
+      "index": 77,
+      "chars": 1024,
+      "fnv1a32": "28fc2e8c"
+    },
+    {
+      "index": 78,
+      "chars": 1024,
+      "fnv1a32": "c215841a"
+    },
+    {
+      "index": 79,
+      "chars": 1024,
+      "fnv1a32": "fae825ee"
+    },
+    {
+      "index": 80,
+      "chars": 1024,
+      "fnv1a32": "9384e56d"
+    },
+    {
+      "index": 81,
+      "chars": 1024,
+      "fnv1a32": "82911aaa"
+    },
+    {
+      "index": 82,
+      "chars": 1024,
+      "fnv1a32": "8f69e557"
+    },
+    {
+      "index": 83,
+      "chars": 1024,
+      "fnv1a32": "3df167ce"
+    },
+    {
+      "index": 84,
+      "chars": 1024,
+      "fnv1a32": "9bc23eb6"
+    },
+    {
+      "index": 85,
+      "chars": 1024,
+      "fnv1a32": "9765c11c"
+    },
+    {
+      "index": 86,
+      "chars": 1024,
+      "fnv1a32": "9c76a5d1"
+    },
+    {
+      "index": 87,
+      "chars": 1024,
+      "fnv1a32": "e492c4f4"
+    },
+    {
+      "index": 88,
+      "chars": 1024,
+      "fnv1a32": "1bf4e615"
+    },
+    {
+      "index": 89,
+      "chars": 1024,
+      "fnv1a32": "14b13d93"
+    },
+    {
+      "index": 90,
+      "chars": 1024,
+      "fnv1a32": "0484018e"
+    },
+    {
+      "index": 91,
+      "chars": 1024,
+      "fnv1a32": "85032153"
+    },
+    {
+      "index": 92,
+      "chars": 1024,
+      "fnv1a32": "717d3fd8"
+    },
+    {
+      "index": 93,
+      "chars": 1024,
+      "fnv1a32": "37d677ff"
+    },
+    {
+      "index": 94,
+      "chars": 1024,
+      "fnv1a32": "e0b9bce4"
+    },
+    {
+      "index": 95,
+      "chars": 1024,
+      "fnv1a32": "a960a516"
+    },
+    {
+      "index": 96,
+      "chars": 1024,
+      "fnv1a32": "49aa648b"
+    },
+    {
+      "index": 97,
+      "chars": 1024,
+      "fnv1a32": "d82c90a6"
+    },
+    {
+      "index": 98,
+      "chars": 1024,
+      "fnv1a32": "b96d843c"
+    },
+    {
+      "index": 99,
+      "chars": 1024,
+      "fnv1a32": "dbb9d6ea"
+    },
+    {
+      "index": 100,
+      "chars": 1024,
+      "fnv1a32": "2d9ef185"
+    },
+    {
+      "index": 101,
+      "chars": 1024,
+      "fnv1a32": "cb7f21f3"
+    },
+    {
+      "index": 102,
+      "chars": 1024,
+      "fnv1a32": "a11ad8c0"
+    },
+    {
+      "index": 103,
+      "chars": 1024,
+      "fnv1a32": "8a3ee910"
+    },
+    {
+      "index": 104,
+      "chars": 1024,
+      "fnv1a32": "5fa64cdc"
+    },
+    {
+      "index": 105,
+      "chars": 1024,
+      "fnv1a32": "c0f6958c"
+    },
+    {
+      "index": 106,
+      "chars": 1024,
+      "fnv1a32": "b311cb03"
+    },
+    {
+      "index": 107,
+      "chars": 1024,
+      "fnv1a32": "082bcb34"
+    },
+    {
+      "index": 108,
+      "chars": 1024,
+      "fnv1a32": "34b26d47"
+    },
+    {
+      "index": 109,
+      "chars": 1024,
+      "fnv1a32": "109f5786"
+    },
+    {
+      "index": 110,
+      "chars": 1024,
+      "fnv1a32": "87b0a14c"
+    },
+    {
+      "index": 111,
+      "chars": 1024,
+      "fnv1a32": "57706302"
+    },
+    {
+      "index": 112,
+      "chars": 1024,
+      "fnv1a32": "17aa2353"
+    },
+    {
+      "index": 113,
+      "chars": 1024,
+      "fnv1a32": "5067e31a"
+    },
+    {
+      "index": 114,
+      "chars": 1024,
+      "fnv1a32": "57ab9248"
+    },
+    {
+      "index": 115,
+      "chars": 1024,
+      "fnv1a32": "1a9f9095"
+    },
+    {
+      "index": 116,
+      "chars": 1024,
+      "fnv1a32": "bdd45cae"
+    },
+    {
+      "index": 117,
+      "chars": 1024,
+      "fnv1a32": "b8135519"
+    },
+    {
+      "index": 118,
+      "chars": 1024,
+      "fnv1a32": "d59ac36c"
+    },
+    {
+      "index": 119,
+      "chars": 1024,
+      "fnv1a32": "80d2967d"
+    },
+    {
+      "index": 120,
+      "chars": 1024,
+      "fnv1a32": "f1663437"
+    },
+    {
+      "index": 121,
+      "chars": 1024,
+      "fnv1a32": "d4f3a452"
+    },
+    {
+      "index": 122,
+      "chars": 1024,
+      "fnv1a32": "f1c943b8"
+    },
+    {
+      "index": 123,
+      "chars": 1024,
+      "fnv1a32": "ca688918"
+    },
+    {
+      "index": 124,
+      "chars": 1024,
+      "fnv1a32": "86f3e622"
+    },
+    {
+      "index": 125,
+      "chars": 1024,
+      "fnv1a32": "2486e7fc"
+    },
+    {
+      "index": 126,
+      "chars": 1024,
+      "fnv1a32": "c6f702fa"
+    },
+    {
+      "index": 127,
+      "chars": 300,
+      "fnv1a32": "58a01a7c"
+    }
+  ]
+}

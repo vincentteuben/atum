@@ -68,6 +68,21 @@ $("finish").onclick=()=>run(async()=>{const loaded=await modules.installTransfer
 $("retry").onclick=auto;
 `);
 replace("Looking for verified Demo module...","Looking for ATUM spectacle-v1...");
+// Explicit touch controls: embedded hosts may reset native button styling.
+replace("<div id=\"install\" hidden>","<div id=\"install\" hidden style=\"width:100%;max-width:520px;box-sizing:border-box\">");
+replace("<progress id=\"chunks\"","<progress style=\"width:100%;height:16px;accent-color:#86efac\" id=\"chunks\"");
+replace("<p id=\"count\"></p>","<p id=\"count\" style=\"overflow-wrap:anywhere;font-size:13px;margin:8px 0\"></p>");
+replace("style=\"width:100%;box-sizing:border-box\" spellcheck","style=\"display:block;width:100%;box-sizing:border-box;min-height:96px;padding:10px;border:1px solid #b7a16d;border-radius:8px;background:#17121f;color:#ffe4ad;font:16px monospace\" spellcheck");
+replace("<button id=\"paste\">","<button id=\"paste\" style=\"display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#302638;color:#ffe4ad;\">");
+replace("<button id=\"save\">","<button id=\"save\" style=\"display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#e5cc98;color:#17101e;border-color:#e5cc98;\">");
+replace("<button id=\"finish\">","<button id=\"finish\" disabled style=\"display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#166534;color:#fff;border-color:#86efac;opacity:.45;\">");
+replace("<button id=\"retry\">","<button id=\"retry\" style=\"display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#302638;color:#ffe4ad;\">");
+replace("<button id=\"pause\" disabled>","<button id=\"pause\" disabled style=\"min-height:44px;padding:8px 12px;border:1px solid #a48e62;border-radius:7px;background:#302638;color:#ffe4ad;font:600 13px system-ui;touch-action:manipulation;\">");
+replace("<button id=\"reset\" disabled>","<button id=\"reset\" disabled style=\"min-height:44px;padding:8px 12px;border:1px solid #a48e62;border-radius:7px;background:#302638;color:#ffe4ad;font:600 13px system-ui;touch-action:manipulation;\">");
+replace("<select id=\"chapter\" disabled>","<select id=\"chapter\" disabled style=\"min-height:44px;padding:8px 12px;border:1px solid #a48e62;border-radius:7px;background:#302638;color:#ffe4ad;font:600 13px system-ui;touch-action:manipulation;max-width:100%\">");
+replace("$(\"count\").textContent=p.received+\" / \"+p.total+\" · missing: \"+p.missing.join(\", \");","$(\"count\").textContent=p.received+\" / \"+p.total+(p.complete?\" · Ready to install\":\" · Next missing: \"+p.missing[0]+\" (\"+p.missing.length+\" remaining)\");\n $(\"count\").title=p.complete?\"\":p.missing.join(\", \");");
+replace("$(\"finish\").disabled=!p.complete;","$(\"finish\").disabled=!p.complete;$(\"finish\").style.opacity=p.complete?\"1\":\".45\";");
+replace("$(\"paste\").disabled=typeof navigator.clipboard?.readText!==\"function\";","$(\"paste\").disabled=typeof navigator.clipboard?.readText!==\"function\";\n $(\"paste\").style.opacity=$(\"paste\").disabled?\".45\":\"1\";");
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new Script(script);
 if(/\bfetch\(|type="file"|SPECTACLE_DEMO/.test(html))throw Error("Unexpected transport");

@@ -4,18 +4,18 @@
 <div style="font-size:30px;letter-spacing:5px;font-weight:bold">SPECTACLE</div>
 <div>RAITH / RASTA / KEHMRA · THE TEN CHAPTERS</div>
 <div id="message" role="status">Looking for ATUM spectacle-v1...</div>
-<div id="install" hidden>
+<div id="install" hidden style="width:100%;max-width:520px;box-sizing:border-box">
 <p>ATUM · paste verified packet JSON, an array of packets, or the complete original gzip Base64. No download or file picker.</p>
-<progress id="chunks" value="0" max="128"></progress><p id="count"></p>
-<textarea id="packet" rows="4" style="width:100%;box-sizing:border-box" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-<button id="paste">Paste from clipboard</button>
-<button id="save">Verify &amp; save packets</button>
-<button id="finish">Install verified module &amp; play</button>
-<button id="retry">Check saved module again</button>
+<progress style="width:100%;height:16px;accent-color:#86efac" id="chunks" value="0" max="128"></progress><p id="count" style="overflow-wrap:anywhere;font-size:13px;margin:8px 0"></p>
+<textarea id="packet" rows="4" style="display:block;width:100%;box-sizing:border-box;min-height:96px;padding:10px;border:1px solid #b7a16d;border-radius:8px;background:#17121f;color:#ffe4ad;font:16px monospace" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<button id="paste" style="display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#302638;color:#ffe4ad;">Paste from clipboard</button>
+<button id="save" style="display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#e5cc98;color:#17101e;border-color:#e5cc98;">Verify &amp; save packets</button>
+<button id="finish" disabled style="display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#166534;color:#fff;border-color:#86efac;opacity:.45;">Install verified module &amp; play</button>
+<button id="retry" style="display:block;width:100%;box-sizing:border-box;min-height:48px;margin:8px 0;padding:12px 10px;border:1px solid #b7a16d;border-radius:8px;font:600 15px system-ui;line-height:1.35;white-space:normal;touch-action:manipulation;cursor:pointer;background:#302638;color:#ffe4ad;">Check saved module again</button>
 </div></div>
 <div style="padding:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff20">
-<button id="pause" disabled>Pause</button><button id="reset" disabled>Reset</button>
-<select id="chapter" disabled><option value="0">01 Genesis</option><option value="1">02 RASTA Rampage</option><option value="2">03 Type Gallery</option><option value="3">04 Prism</option><option value="4">05 Pocket GUI</option><option value="5">06 Hyperspace</option><option value="6">07 Neon Circuit</option><option value="7">08 Impossible Cube</option><option value="8">09 Kaleidoscope</option><option value="9">10 Apotheosis</option><option value="original">Original</option></select>
+<button id="pause" disabled style="min-height:44px;padding:8px 12px;border:1px solid #a48e62;border-radius:7px;background:#302638;color:#ffe4ad;font:600 13px system-ui;touch-action:manipulation;">Pause</button><button id="reset" disabled style="min-height:44px;padding:8px 12px;border:1px solid #a48e62;border-radius:7px;background:#302638;color:#ffe4ad;font:600 13px system-ui;touch-action:manipulation;">Reset</button>
+<select id="chapter" disabled style="min-height:44px;padding:8px 12px;border:1px solid #a48e62;border-radius:7px;background:#302638;color:#ffe4ad;font:600 13px system-ui;touch-action:manipulation;max-width:100%"><option value="0">01 Genesis</option><option value="1">02 RASTA Rampage</option><option value="2">03 Type Gallery</option><option value="3">04 Prism</option><option value="4">05 Pocket GUI</option><option value="5">06 Hyperspace</option><option value="6">07 Neon Circuit</option><option value="7">08 Impossible Cube</option><option value="8">09 Kaleidoscope</option><option value="9">10 Apotheosis</option><option value="original">Original</option></select>
 <label>Speed <input id="speed" type="range" min=".2" max="3" step=".1" value="1" style="width:65px"></label>
 <span id="status" role="status" style="margin-left:auto">BOOTING</span>
 </div>
@@ -289,8 +289,9 @@ async function launch(e){
 }
 function show(p){
  $("chunks").max=p.total;$("chunks").value=p.received;
- $("count").textContent=p.received+" / "+p.total+" · missing: "+p.missing.join(", ");
- $("finish").disabled=!p.complete;
+ $("count").textContent=p.received+" / "+p.total+(p.complete?" · Ready to install":" · Next missing: "+p.missing[0]+" ("+p.missing.length+" remaining)");
+ $("count").title=p.complete?"":p.missing.join(", ");
+ $("finish").disabled=!p.complete;$("finish").style.opacity=p.complete?"1":".45";
 }
 async function refresh(){
  try{show(await transport.status())}catch(err){
@@ -309,6 +310,7 @@ async function auto(){
  });
 }
 $("paste").disabled=typeof navigator.clipboard?.readText!=="function";
+ $("paste").style.opacity=$("paste").disabled?".45":"1";
 $("paste").onclick=()=>run(async()=>{const value=await navigator.clipboard.readText();transport.parse(value);$("packet").value=value});
 $("save").onclick=()=>run(async()=>{const p=await transport.accept(transport.parse($("packet").value));$("packet").value="";show(p);$("message").textContent="Verified packets saved"});
 $("finish").onclick=()=>run(async()=>{const loaded=await modules.installTransfer(transport,expected.module);await launch(loaded.instance)});

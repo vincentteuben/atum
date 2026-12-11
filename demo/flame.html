@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATUM / FLAME</title>
+<style>
+body{background:#05070c;color:#eee;font:14px monospace;text-align:center;margin:0;padding:12px}
+canvas{display:block;width:min(100%,720px);height:auto;margin:auto;background:#05070c}
+button{font:inherit;padding:12px 20px;margin:12px;background:#ffb52e;color:#171009;border:0;border-radius:6px}
+pre{white-space:pre-wrap;margin:8px 0}
+</style>
+<h2>ATUM / FLAME</h2>
+<canvas id="screen" width="1" height="1" aria-label="Verified ATUM framebuffer"></canvas>
+<button id="ignite">IGNITE FLAME</button>
+<pre id="log" role="status">READY</pre>
+<script>
+const wasm = "AGFzbQEAAAABDAJgAAF/YAN/f38BfwMFBAAAAAEFAwEAAgYPAn8BQZCJBAt/AEGQiQQLB1IGBm1lbW9yeQIAC2F0dW1fbWVtb3J5AAALYXR1bV9iaXRtYXAAAQlhdHVtX2Jvb3QAAg9hdHVtX2ZsYW1lX2NvcHkAAwtfX2hlYXBfYmFzZQMBCqADBAgAQcCIgIAACwgAQdCIgIAAC4kBAQF/QQBBtyY7AcCIgIAAQUAhAANAIABBkImAgABqIABBwIiAgABqLQAAOgAAIABBkYmAgABqIABBwYiAgABqLQAAOgAAIABBkomAgABqIABBwoiAgABqLQAAOgAAIABBk4mAgABqIABBw4iAgABqLQAAOgAAIABBBGoiAA0AC0EALwHAiICAAAuAAgEFfwJAIAINAEEBDwsgAkEDcSEDQQAhBAJAIAJBBEkNACACQXxxIQVBACEEA0AgACAEaiIGIAEgBGoiBy0AADoAACAGQQFqIAdBAWotAAA6AAAgBkECaiAHQQJqLQAAOgAAIAZBA2ogB0EDai0AADoAACAFIARBBGoiBEcNAAsLAkAgA0UNACABIARqIQYgACAEaiEEA0AgBCAGLQAAOgAAIAZBAWohBiAEQQFqIQQgA0F/aiIDDQALCwJAIAAtAAAgAS0AAEYNAEEADwtBASEGAkADQCACIAYiBEYNASAEQQFqIQYgACAEai0AACABIARqLQAARg0ACwsgBCACTwsLRwEAQYAIC0AAAYAAABGIAAAJkAAAB+AAAAJAAAAEIAAACBAAABAIAAAjxAAATDIAALGNAAFFooACM8xABAfgIA////AAAAAA";
+const spark = "AAGAAAARiAAACZAAAAfgAAACQAAABCAAAAgQAAAQCAAAI8QAAEwyAACxjQABRaKAAjPMQAQH4CAP///wAAAAAA==";
+const decode = s => Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const screen = document.getElementById("screen"), button = document.getElementById("ignite"), log = document.getElementById("log");
+const MAX_SIDE = 4096;
+function equal(a,b) { return a.length===b.length && !a.some((v,i)=>v!==b[i]); }
+
+/* Compact vector test fixture: focus, eye, rays, spark and crown.
+   Rasterize at the chosen resolution, never upscale the 1BPP bitmap. */
+function logo(ctx,side) {
+    ctx.save(); ctx.scale(side/512,side/512);
+    ctx.fillStyle="#05070c";ctx.fillRect(0,0,512,512);
+    const gradient=ctx.createLinearGradient(0,60,0,450);
+    gradient.addColorStop(0,"#35dbff");gradient.addColorStop(.38,"#ffffff");
+    gradient.addColorStop(.7,"#ffce42");gradient.addColorStop(1,"#ff5417");
+    function stroke(points,color,width) {
+        ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
+    }
+    function arc(r,a,b,color,width) {
+        ctx.beginPath();ctx.arc(256,263,r,a,b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    }
+    const halo=ctx.createRadialGradient(256,90,0,256,90,86);
+    halo.addColorStop(0,"#b5f6ff");halo.addColorStop(.13,"#32cfff80");halo.addColorStop(1,"#32cfff00");
+    ctx.fillStyle=halo;ctx.fillRect(170,4,172,172);
+    for(let i=0;i<16;i++){
+        const a=i*Math.PI/8;
+        const x=Math.cos(a),y=Math.sin(a);
+        if(Math.abs(x)<.1)continue;
+        stroke([[256+x*181,259+y*171],[256+x*220,259+y*209]],y<0?"#29cbf3":"#ff9b25",2);
+    }
+    stroke([[256,90],[422,369],[90,369],[256,90]],gradient,9);
+    stroke([[256,126],[390,350],[122,350],[256,126]],gradient,3);
+    arc(93,Math.PI*1.14,Math.PI*1.86,"#19aacf",3);
+    arc(93,Math.PI*.14,Math.PI*.86,"#ffaa27",3);
+    arc(76,Math.PI*1.18,Math.PI*1.82,"#24d9f9",2);
+    arc(76,Math.PI*.18,Math.PI*.82,"#ffcb36",2);
+    stroke([[256,177],[256,216]],"#25daf6",3);
+    stroke([[256,311],[256,342]],"#ffc332",3);
+    ctx.beginPath();ctx.moveTo(172,263);ctx.quadraticCurveTo(256,188,340,263);
+    ctx.quadraticCurveTo(256,338,172,263);ctx.closePath();
+    ctx.fillStyle="#030912";ctx.fill();ctx.strokeStyle="#f1fbff";ctx.lineWidth=4;ctx.stroke();
+    const iris=ctx.createRadialGradient(256,263,7,256,263,36);
+    iris.addColorStop(0,"#063c53");iris.addColorStop(.7,"#08b8df");iris.addColorStop(1,"#a4f6ff");
+    ctx.beginPath();ctx.arc(256,263,34,0,2*Math.PI);ctx.fillStyle=iris;ctx.fill();
+    ctx.beginPath();ctx.arc(256,263,23,0,2*Math.PI);ctx.fillStyle="#03050b";ctx.fill();
+    ctx.beginPath();ctx.moveTo(241,268);ctx.lineTo(239,249);ctx.lineTo(250,258);
+    ctx.lineTo(256,245);ctx.lineTo(262,258);ctx.lineTo(273,249);ctx.lineTo(271,268);
+    ctx.closePath();ctx.fillStyle="#f5d276";ctx.fill();
+    [[239,249,"#ff4646"],[256,245,"#ffdc42"],[273,249,"#42db75"]].forEach(([x,y,c])=>{
+        ctx.beginPath();ctx.arc(x,y,3.8,0,2*Math.PI);ctx.fillStyle=c;ctx.fill();
+    });
+    stroke([[256,10],[256,90],[256,134]],"#60e6ff",3);
+    stroke([[184,90],[328,90]],"#62eaff",3);
+    stroke([[224,58],[288,122]],"#b1f8ff",2);
+    stroke([[288,58],[224,122]],"#b1f8ff",2);
+    ctx.beginPath();ctx.moveTo(256,59);ctx.lineTo(263,83);ctx.lineTo(289,90);
+    ctx.lineTo(263,97);ctx.lineTo(256,121);ctx.lineTo(249,97);ctx.lineTo(223,90);
+    ctx.lineTo(249,83);ctx.closePath();ctx.fillStyle="#fff";ctx.fill();
+    stroke([[256,369],[256,494]],"#ffb52c",5);
+    stroke([[245,377],[245,450]],"#ff651e",2);
+    stroke([[267,377],[267,450]],"#ff651e",2);
+    ctx.restore();
+}
+
+function bootSpark(e) {
+    const expected=decode(spark), view=new DataView(e.memory.buffer);
+    const ptr=e.atum_memory(), data=new Uint8Array(e.memory.buffer,e.atum_bitmap(),64);
+    if(view.getUint16(ptr,true)!==0||data.some(v=>v!==0))throw Error("Initial RAM");
+    view.setUint16(ptr,0xdead,true);data.set(expected.map(b=>b^255));
+    if(e.atum_boot()!==0x1337||view.getUint16(ptr,true)!==0x1337||!equal(data,expected))
+        throw Error("SPARK readback");
+}
+function prepare(e,side) {
+    const bytes=side*side*4, src=e.__heap_base.value+16, dst=src+bytes+16;
+    const pages=Math.ceil((dst+bytes+16-e.memory.buffer.byteLength)/65536);
+    if(pages>0)e.memory.grow(pages);
+    const fixture=document.createElement("canvas");
+    fixture.width=fixture.height=side;
+    const ctx=fixture.getContext("2d",{willReadFrequently:true});
+    if(!ctx)throw Error("Canvas unavailable");
+    logo(ctx,side);
+    const pixels=ctx.getImageData(0,0,side,side).data;
+    if(pixels.length!==bytes)throw Error("Canvas allocation");
+    const display=screen.getContext("2d",{willReadFrequently:true});
+    screen.width=screen.height=side;
+    if(!display)throw Error("Display canvas unavailable");
+    const frame=display.createImageData(side,side);
+    fixture.width=fixture.height=1;
+    return {bytes,src,dst,pixels,display,frame};
+}
+async function ignite(){
+    button.disabled=true;log.textContent="BOOTING";
+    try{
+        const mod=await WebAssembly.compile(decode(wasm));
+        if(WebAssembly.Module.imports(mod).length)throw Error("Unexpected imports");
+        const e=(await WebAssembly.instantiate(mod,{})).exports;
+        bootSpark(e);
+        const requested=Math.max(64,Math.min(MAX_SIDE,Math.ceil((screen.getBoundingClientRect().width||320)*(globalThis.devicePixelRatio||1))));
+        let side=requested, p;
+        for(;;){
+            try{p=prepare(e,side);break;}
+            catch(err){if(side<=64)throw err;side=Math.max(64,Math.floor(side*.75));}
+        }
+        const {bytes,src,dst,pixels,display,frame}=p, ram=new Uint8Array(e.memory.buffer);
+        ram.set(pixels,src);
+        for(let i=0;i<bytes;i++)ram[dst+i]=pixels[i]^255;
+        const guards=[src-1,src+bytes,dst-1,dst+bytes];
+        guards.forEach(i=>ram[i]=0xa5);
+        const t=performance.now();
+        const ok=e.atum_flame_copy(dst,src,bytes);
+        const ms=performance.now()-t;
+        const verified=ram.subarray(dst,dst+bytes);
+        if(ok!==1||!equal(verified,pixels)||!equal(ram.subarray(src,src+bytes),pixels)||
+            guards.some(i=>ram[i]!==0xa5))throw Error("FLAME RAM readback");
+        frame.data.set(verified);
+        display.putImageData(frame,0,0);
+        if(!equal(display.getImageData(0,0,side,side).data,pixels))throw Error("Framebuffer readback");
+        log.textContent="SPARK PASS | 0x1337\nFLAME PASS | "+side+" x "+side+" | RGBA8888\n"+
+            bytes.toLocaleString("en-US")+" bytes verified | "+ms.toFixed(2)+" ms WASM copy + verify\n"+
+            "Requested "+requested+" px"+(side<requested?" | reduced after allocation failure":"")+"\nLeave a sparkle.";
+    }catch(err){
+        screen.width=screen.height=1;
+        log.textContent="FLAME FAIL | "+err.message;
+    }finally{button.disabled=false;}
+}
+button.onclick=ignite;
+</script>
+</html>

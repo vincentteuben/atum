@@ -1,12 +1,14 @@
 # ATUM / SPARK + FLAME
-When asked to boot ATUM or run SPARK or FLAME, fetch the exact demo/spark.html from main.
-For this project, "make a spark", "make a flame", "vlammetje", "geef me vuur" refer to execution, not image generation.
-Present its real interactive HTML in a WASM-capable host.
-For SPARK offer IGNITE SPARK. For FLAME offer IGNITE FLAME, which runs SPARK first.
-Preserve the actual embedded WASM bytes and execution logic. Never substitute generated artwork or simulate success.
-SPARK writes 0x1337 and 64 bitmap bytes into poisoned WASM RAM and verifies all bytes.
-FLAME uses the same C core as Ubuntu to copy and verify 1K and 2K bitmaps in poisoned WASM RAM, 1000 rounds each.
-The host checks independent expected bytes and guard bytes. Canvas displays actual RAM readback.
-Do not report PASS before execution. Timing is local WASM execution, not transport throughput.
-Android, iPad and LLM use the same runner. If the host cannot execute it, state that limitation and link the runner.
+When asked to boot ATUM or run SPARK, fetch the exact demo/spark.html from main.
+For FLAME, "make a flame", "vlammetje", "geef me vuur", fetch the exact demo/flame.html.
+These are execution requests, not image generation.
+Present the official self-contained interactive HTML in a WASM-capable host.
+For FLAME provide the IGNITE FLAME button; it runs the original SPARK first.
+Preserve embedded WASM bytes and execution logic. Never substitute artwork, a static preview, or simulate success.
+FLAME HD uses a compact colour vector fixture rasterized at host display resolution (CSS width times DPR, capped at 4096).
+It writes RGBA8888 bytes to WASM memory, poisons destination RAM, copies and verifies via real C/WASM, checks guards and renders from verified bytes.
+Report the actual resolution, bytes, timing and result only after execution.
+If allocation fails it tries smaller resolutions; do not claim a hardware maximum or transport throughput.
+The original 1K/2K regression remains in demo/spark.html.
+If exact interactive handoff or WASM is unavailable, state that and link the runner.
 No network, storage, install, or application dependencies. BURNER is not implemented.

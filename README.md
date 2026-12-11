@@ -8,6 +8,7 @@ Focus. Control. Leave a sparkle.
 SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
 FLAME (Ubuntu and browser/LLM) copies and verifies 1K and 2K bitmaps in local RAM.
+Browser/LLM FLAME HD adds an adaptive RGBA8888 framebuffer test.
 BURNER is a future milestone.
 No application dependencies.
 
@@ -53,6 +54,18 @@ No network, storage or install. Host acceptance is separate from build tests.
 Independent native tests: `python3 tools/check.py`.
 WASM tests: `node test/wasm_test.mjs demo/spark.html`.
 The original PNG is the independent 64-byte memory oracle.
+
+## FLAME HD
+
+[Full-colour runner](demo/flame.html): a compact vector interpretation of the ATUM logo,
+including the crown, rendered at the canvas CSS width multiplied by device pixel ratio.
+A 4096px side safety cap bounds memory use; allocation failures reduce resolution.
+This is the chosen display resolution, not an exhaustive hardware limit benchmark.
+Actual RGBA bytes are copied by a small C/WASM function and checked against the
+original raster, four guards and canvas readback. No external asset or network.
+The host rasterizes the vector fixture; WASM handles the RAM transfer, not vector drawing.
+The iPad/LLM build also produces `flame.html` and `flame.wasm`.
+The previous 1K/2K regression and SPARK remain unchanged.
 
 ## Boot from an LLM
 

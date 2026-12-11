@@ -21,3 +21,5 @@ html = re.sub(r'const wasm = "[^"]*";', 'const wasm = "' + encode(wasm.read_byte
 html = re.sub(r'const logo = "[^"]*";', 'const logo = "' + encode(logo_bytes()) + '";', html)
 (out / "spark.html").write_text(html, encoding="utf-8")
 print(out / "spark.html")
+
+subprocess.check_call([sys.executable, str(ROOT / "tools/wasm_hd.py"), name], cwd=ROOT)

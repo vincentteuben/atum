@@ -96,3 +96,9 @@ For new installations, explicitly open [ATUM Stage 0 installer](demo/atum-instal
 ## Generic host bootstrap contract
 
 `storage/bootstrap.js` provides `atumBootModule(idb, subtle, expected, log)` for read-only target startup and verified zero-import WASM instantiation. It returns `{bytes, instance, bootResult, stageMs, legacyStage}`. The consumer owns ABI checks and constructors. No application code, network or installation. The existing managed crown and downstream RAITH host adapter use this contract. The file includes the storage reader; keep it synchronized with `storage/read.js`.
+
+## PocketOS managed module
+
+For explicit PocketOS installation use [PocketOS chunk collector](demo/pocketos-install-chunked.html), with the original [gzip Base64](payload/pocketos.gzip.b64) (56,240 characters) or [55 indexed packets](transport/modules/pocketos-v1/) (0–54). Paste manually or explicitly click clipboard import, then VERIFY, SAVE & INSTALL IF COMPLETE. No file picker, no network, no automatic install. The existing generic ATUM transport and installer validate and store `pocketos-v1` in ATUM_BOOT/modules without replacing other modules. ABI 1: boot returns 0x1337, 368×448 RGB565. A fresh host requires separate Stage 0 provisioning if absent.
+
+For normal PocketOS boot use only [managed PocketOS launcher](demo/pocketos-managed.html), a read-only ATUM bootstrap using the pinned manifest and genuine PocketOS WASM. No payload in launcher, no network or install. Expose actual framebuffer and console. Present exact HTML interactively if supported; otherwise explain the handoff limitation. Missing/corrupt modules fail closed. No simulation. Real iPad acceptance pending.

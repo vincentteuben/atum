@@ -1,0 +1,228 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ATUM · Chunked installer</title>
+<style>body{background:#090b0e;color:#c6a45e;font:14px monospace;margin:0}main{max-width:680px;margin:auto;padding:20px}h1{letter-spacing:.35em}button,textarea{width:100%;box-sizing:border-box;font:inherit;color:#c6a45e;background:#18150e;border:1px solid #c6a45e;border-radius:6px;padding:12px;margin:6px 0}button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere}progress{width:100%;accent-color:#86efac}a{color:#86efac}</style></head>
+<body><main><h1>ATUM</h1><p>POCKETOS · CHUNKED MODULE TRANSPORT</p><p id="module"></p><progress id="progress" value="0" max="1"></progress><p id="count">CHECKING LOCAL STAGING</p>
+<p>Paste exact packet JSON (one object or array), or the complete original gzip Base64. No embedded payload; no network from this app. Use clipboard or paste manually. Save only, or explicitly save and install when complete.</p>
+<textarea id="input" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste packet JSON or complete Base64"></textarea>
+<button id="paste">PASTE FROM CLIPBOARD</button><button id="save">VERIFY &amp; SAVE PACKETS</button><button id="save-install">VERIFY, SAVE &amp; INSTALL IF COMPLETE</button><button id="refresh">CHECK PROGRESS</button><button id="install" disabled>INSTALL VERIFIED MODULE</button><pre id="status" role="status">WAITING</pre></main><script>
+(()=>{
+const expected={"schema":1,"codec":"gzip+base64","id":"pocketos-v1:52ebb0b1e786e3b89674b8842925e4ef73b5f94545a3958e05a676aa494de5ec:1024","chunkChars":1024,"totalChars":56240,"module":{"schema":1,"key":"pocketos-v1","kind":"pocketos","abi":1,"bytes":132742,"sha256":"52ebb0b1e786e3b89674b8842925e4ef73b5f94545a3958e05a676aa494de5ec","fnv1a32":"ac788222","gzipBase64Chars":56240},"chunks":[{"index":0,"chars":1024,"fnv1a32":"a9c6fab4"},{"index":1,"chars":1024,"fnv1a32":"f6bbdf72"},{"index":2,"chars":1024,"fnv1a32":"b205d982"},{"index":3,"chars":1024,"fnv1a32":"b51733ff"},{"index":4,"chars":1024,"fnv1a32":"165e0c9d"},{"index":5,"chars":1024,"fnv1a32":"d123ae62"},{"index":6,"chars":1024,"fnv1a32":"42cc4480"},{"index":7,"chars":1024,"fnv1a32":"1f6f44ed"},{"index":8,"chars":1024,"fnv1a32":"596be64f"},{"index":9,"chars":1024,"fnv1a32":"77c344ee"},{"index":10,"chars":1024,"fnv1a32":"f1136081"},{"index":11,"chars":1024,"fnv1a32":"04566f78"},{"index":12,"chars":1024,"fnv1a32":"e94f9b1c"},{"index":13,"chars":1024,"fnv1a32":"e95892fa"},{"index":14,"chars":1024,"fnv1a32":"54c43e10"},{"index":15,"chars":1024,"fnv1a32":"3916596c"},{"index":16,"chars":1024,"fnv1a32":"b8356bfa"},{"index":17,"chars":1024,"fnv1a32":"0f4348d5"},{"index":18,"chars":1024,"fnv1a32":"d2f5be15"},{"index":19,"chars":1024,"fnv1a32":"dbe9ccd6"},{"index":20,"chars":1024,"fnv1a32":"5ad1de4c"},{"index":21,"chars":1024,"fnv1a32":"637fa5c2"},{"index":22,"chars":1024,"fnv1a32":"a1d79275"},{"index":23,"chars":1024,"fnv1a32":"350d63ad"},{"index":24,"chars":1024,"fnv1a32":"4e1cbcb5"},{"index":25,"chars":1024,"fnv1a32":"276bc094"},{"index":26,"chars":1024,"fnv1a32":"58035997"},{"index":27,"chars":1024,"fnv1a32":"f44b910a"},{"index":28,"chars":1024,"fnv1a32":"8cf140dc"},{"index":29,"chars":1024,"fnv1a32":"3931fd95"},{"index":30,"chars":1024,"fnv1a32":"97a52708"},{"index":31,"chars":1024,"fnv1a32":"061d179d"},{"index":32,"chars":1024,"fnv1a32":"b431796f"},{"index":33,"chars":1024,"fnv1a32":"b7d0096c"},{"index":34,"chars":1024,"fnv1a32":"b76347c3"},{"index":35,"chars":1024,"fnv1a32":"1dea30c4"},{"index":36,"chars":1024,"fnv1a32":"dae0e8ac"},{"index":37,"chars":1024,"fnv1a32":"1ab25d9b"},{"index":38,"chars":1024,"fnv1a32":"56ace9e6"},{"index":39,"chars":1024,"fnv1a32":"502ca680"},{"index":40,"chars":1024,"fnv1a32":"63131c24"},{"index":41,"chars":1024,"fnv1a32":"f0773b8a"},{"index":42,"chars":1024,"fnv1a32":"4bb6e068"},{"index":43,"chars":1024,"fnv1a32":"7b2dd753"},{"index":44,"chars":1024,"fnv1a32":"7e5fb80c"},{"index":45,"chars":1024,"fnv1a32":"cb6b194e"},{"index":46,"chars":1024,"fnv1a32":"2c5741da"},{"index":47,"chars":1024,"fnv1a32":"946b60c9"},{"index":48,"chars":1024,"fnv1a32":"479b9bcc"},{"index":49,"chars":1024,"fnv1a32":"ad0aee09"},{"index":50,"chars":1024,"fnv1a32":"2c8c3d67"},{"index":51,"chars":1024,"fnv1a32":"95e79392"},{"index":52,"chars":1024,"fnv1a32":"61a74190"},{"index":53,"chars":1024,"fnv1a32":"50789b3b"},{"index":54,"chars":944,"fnv1a32":"6bfb7b6e"}]};
+// ATUM module store: transaction core for explicit installation.
+function createAtumStore(idb, subtle){
+ const DB="ATUM_BOOT", STORE="modules";
+ function open(allowCreate=false){
+  return new Promise((resolve,reject)=>{
+   const req=idb.open(DB);let aborted=false,blocked=false;
+   req.onupgradeneeded=()=>{if(!allowCreate||blocked){aborted=true;req.transaction.abort()}else req.result.createObjectStore(STORE)};
+   req.onerror=()=>reject(aborted?Error(DB+" missing; creation aborted"):req.error||Error("Storage unavailable"));
+   req.onblocked=()=>{blocked=true;reject(Error("Storage blocked"))};
+   req.onsuccess=()=>{if(blocked)req.result.close();else resolve(req.result)};
+  });
+ }
+ async function transaction(mode,operation,allowCreate=false){
+  const db=await open(allowCreate);
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,mode);
+   let result, failure;
+   tx.oncomplete=()=>resolve(result);
+   tx.onerror=tx.onabort=()=>reject(failure||tx.error||Error("Storage transaction failed"));
+   try{operation(tx.objectStore(STORE),v=>{result=v},e=>{failure=e;tx.abort()})}catch(e){failure=e;tx.abort()}
+  })}finally{db.close()}
+ }
+ function validKey(key){if(typeof key!=="string"||!/^[-a-zA-Z0-9_.:]{1,160}$/.test(key))throw Error("Invalid module key")}
+ async function read(key){validKey(key);return transaction("readonly",(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(r.result)})}
+ async function exists(key){return (await read(key))!==undefined}
+ async function list(){return transaction("readonly",(s,done)=>{const r=s.getAllKeys();r.onsuccess=()=>done(r.result)})}
+ function asBytes(v){
+  if(v instanceof ArrayBuffer)return new Uint8Array(v);
+  if(ArrayBuffer.isView(v))return new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+  throw Error("Expected binary module bytes");
+ }
+ function fnv32(b){let h=2166136261;for(const x of b)h=Math.imul(h^x,16777619)>>>0;return h.toString(16).padStart(8,"0")}
+ function checkManifest(m){
+  if(!m||m.schema!==1||!Number.isSafeInteger(m.bytes)||m.bytes<=0||!Number.isSafeInteger(m.abi)||m.abi<0||typeof m.kind!=="string"||!/^[a-f0-9]{64}$/.test(m.sha256)||!/^[a-f0-9]{8}$/.test(m.fnv1a32))throw Error("Invalid module manifest");
+  validKey(m.key);
+ }
+ async function verify(m,data){
+  checkManifest(m);const bytes=Uint8Array.from(asBytes(data));
+  if(bytes.length!==m.bytes||fnv32(bytes)!==m.fnv1a32)throw Error("Module integrity mismatch: "+m.key);
+  if(!subtle)throw Error("SHA-256 unavailable");
+  const digest=Array.from(new Uint8Array(await subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  if(digest!==m.sha256)throw Error("SHA-256 mismatch: "+m.key);
+  const module=await WebAssembly.compile(bytes);
+  if(WebAssembly.Module.imports(module).length)throw Error("Unexpected module imports");
+  return {bytes,module};
+ }
+ async function load(key,expected){
+  checkManifest(expected);if(key!==expected.key)throw Error("Module key mismatch");
+  const record=await read(key);if(!record)throw Error("Module not installed: "+key);
+  for(const k of ["key","schema","abi","kind","bytes","fnv1a32","sha256"])if(record.manifest?.[k]!==expected[k])throw Error("Stored manifest mismatch: "+k);
+  return verify(expected,record.bytes);
+ }
+ return {read,exists,list,load,verify,transaction};
+}
+
+// Installer API: call only from explicit user-requested installation flow.
+function createAtumInstaller(idb,subtle){
+ const store=createAtumStore(idb,subtle);
+ async function install(manifest,data,validate=()=>{}){
+  const pinned=Object.freeze({...manifest});
+  const verified=await store.verify(pinned,data);
+  await validate(verified.module);
+  const candidate={manifest:{...pinned},bytes:verified.bytes};
+  // Atomic add-or-keep. Never overwrite another revision or an existing record.
+  const outcome=await store.transaction("readwrite",(s,done,fail)=>{
+   const get=s.get(pinned.key);
+   get.onsuccess=()=>{
+    if(get.result!==undefined){
+     if(get.result?.manifest?.sha256!==pinned.sha256){fail(Error("Module key already occupied: "+pinned.key));return}
+     done("already installed");return;
+    }
+    const add=s.add(candidate,pinned.key);add.onsuccess=()=>done("installed");
+   };
+  },true);
+  await store.load(pinned.key,pinned);
+  return outcome;
+ }
+ return {install,read:store.read,exists:store.exists,list:store.list,load:store.load};
+}
+
+// Generic, deterministic packetization of an existing gzip Base64 payload.
+function chunkFNV(text){
+ let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;
+ return h.toString(16).padStart(8,"0");
+}
+function makeTransfer(module,packed,chunkChars=1024){
+ if(typeof packed!=="string"||!packed.length||packed.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(packed))throw Error("Invalid gzip Base64");
+ if(!Number.isSafeInteger(chunkChars)||chunkChars<4||chunkChars>16384||chunkChars%4)throw Error("Invalid chunk size");
+ if(!/^[-a-zA-Z0-9_.:]{1,60}$/.test(module.key)||!/^[a-f0-9]{64}$/.test(module.sha256)||module.gzipBase64Chars!==packed.length)throw Error("Invalid module transport manifest");
+ const id=module.key+":"+module.sha256+":"+chunkChars;
+ const packets=[],chunks=[];
+ for(let pos=0;pos<packed.length;pos+=chunkChars){
+  const index=packets.length,data=packed.slice(pos,pos+chunkChars);
+  packets.push({transfer:id,index,data});chunks.push({index,chars:data.length,fnv1a32:chunkFNV(data)});
+ }
+ return {manifest:{schema:1,codec:"gzip+base64",id,chunkChars,totalChars:packed.length,module,chunks},packets};
+}
+
+// The transfer manifest is pinned by the caller, never by an incoming packet.
+function createChunkTransport(idb,subtle,expected){
+ const store=createAtumStore(idb,subtle);
+ const {module:m,chunks,id,chunkChars,totalChars}=expected;
+ if(expected.schema!==1||expected.codec!=="gzip+base64"||!/^[-a-zA-Z0-9_.:]{1,60}$/.test(m?.key)||!/^[a-f0-9]{64}$/.test(m.sha256)||!Number.isSafeInteger(chunkChars)||chunkChars<4||chunkChars>16384||chunkChars%4||id!==m.key+":"+m.sha256+":"+chunkChars||!Number.isSafeInteger(totalChars)||totalChars<=0||totalChars!==m.gzipBase64Chars||!Array.isArray(chunks)||chunks.length!==Math.ceil(totalChars/chunkChars)||chunks.some((c,i)=>c.index!==i||c.chars!==Math.min(chunkChars,totalChars-i*chunkChars)||!/^[a-f0-9]{8}$/.test(c.fnv1a32)))throw Error("Invalid transfer manifest");
+ const key="transfer:"+id;
+ const empty=()=>({schema:1,transfer:id,parts:{}});
+ function validate(p){
+  if(!p||p.transfer!==id||!Number.isSafeInteger(p.index)||p.index<0||p.index>=chunks.length||typeof p.data!=="string")throw Error("Invalid packet identity");
+  const c=chunks[p.index];
+  if(p.data.length!==c.chars||!(/^[A-Za-z0-9+/]+={0,2}$/).test(p.data)||chunkFNV(p.data)!==c.fnv1a32)throw Error("Packet integrity mismatch: "+p.index);
+  if(p.index!==chunks.length-1&&p.data.includes("="))throw Error("Unexpected Base64 padding");
+  return p;
+ }
+ function state(record){
+  const r=record===undefined?empty():record;
+  if(r.schema!==1||r.transfer!==id||!r.parts||typeof r.parts!=="object"||Array.isArray(r.parts))throw Error("Invalid staging record");
+  for(const [i,data] of Object.entries(r.parts)){
+   if(String(Number(i))!==i)throw Error("Invalid staged index");
+   validate({transfer:id,index:Number(i),data});
+  }
+  return r;
+ }
+ function progress(record){
+  const r=state(record),missing=chunks.filter(c=>!Object.hasOwn(r.parts,c.index)).map(c=>c.index);
+  return {received:chunks.length-missing.length,total:chunks.length,missing,complete:missing.length===0};
+ }
+ async function status(){return progress(await store.read(key))}
+ function parse(text){
+  const s=text.trim();
+  if(!s)throw Error("Paste packet JSON or the original full gzip Base64");
+  if(s[0]==="{"||s[0]==="["){
+   const v=JSON.parse(s);return (Array.isArray(v)?v:[v]).map(validate);
+  }
+  const raw=s.replace(/\s/g,"");
+  if(raw.length!==totalChars)throw Error("Full Base64 length mismatch; use indexed JSON for partial packets");
+  return chunks.map(c=>validate({transfer:id,index:c.index,data:raw.slice(c.index*chunkChars,c.index*chunkChars+c.chars)}));
+ }
+ async function accept(packets){
+  if(!Array.isArray(packets)||!packets.length)throw Error("No packets");
+  const incoming=packets.map(p=>({...validate(p)}));
+  return store.transaction("readwrite",(s,done,fail)=>{
+   const get=s.get(key);
+   get.onsuccess=()=>{try{
+    const r=state(get.result);let changed=false;
+    for(const p of incoming){
+     if(Object.hasOwn(r.parts,p.index)){
+      if(r.parts[p.index]!==p.data)throw Error("Conflicting packet: "+p.index);
+     }else{r.parts[p.index]=p.data;changed=true}
+    }
+    const result=progress(r);
+    if(!changed){done(result);return}
+    const put=s.put(r,key);put.onsuccess=()=>done(result);
+   }catch(e){fail(e)}};
+  },true);
+ }
+ async function assemble(){
+  const r=state(await store.read(key));
+  const p=progress(r);if(!p.complete)throw Error("Missing packets: "+p.missing.join(", "));
+  const encoded=chunks.map(c=>r.parts[c.index]).join("");
+  if(encoded.length!==totalChars)throw Error("Assembled length mismatch");
+  return encoded;
+ }
+ async function install(validateAbi=()=>{}){
+  const encoded=await assemble();
+  const packed=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0));
+  if(typeof DecompressionStream!=="function")throw Error("GZIP unavailable");
+  const bytes=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return createAtumInstaller(idb,subtle).install(m,bytes,validateAbi);
+ }
+ return {status,parse,accept,assemble,install};
+}
+
+function checkPocketOS(module){
+ const e=new WebAssembly.Instance(module,{}).exports;
+ initPocketOS(e);
+}
+function initPocketOS(e){
+ for(const n of ["boot","tick","framebuffer","width","height","touch","command_buffer","command","console_count","console_line"])if(typeof e[n]!=="function")throw Error("Missing export "+n);
+ if(!(e.memory instanceof WebAssembly.Memory)||e.boot()!==0x1337||e.width()!==368||e.height()!==448)throw Error("PocketOS ABI mismatch");
+ const p=e.framebuffer();if(p<0||p%2||p+368*448*2>e.memory.buffer.byteLength)throw Error("Invalid framebuffer");
+ return e;
+}
+
+const el=id=>document.getElementById(id);
+const input=el("input"),save=el("save"),refresh=el("refresh"),install=el("install"),status=el("status"),progress=el("progress"),count=el("count");
+const paste=el("paste"),saveInstall=el("save-install");
+let busy=false,complete=false;
+paste.disabled=typeof navigator==="undefined"||typeof navigator.clipboard?.readText!=="function";
+const canPaste=!paste.disabled;
+el("module").textContent=expected.module.key+" · "+expected.totalChars+" Base64 chars · "+expected.chunks.length+" packets";
+const transport=createChunkTransport(indexedDB,globalThis.crypto?.subtle,expected);
+function show(p){
+ complete=p.complete;progress.max=p.total;progress.value=p.received;
+ count.textContent=p.received+" / "+p.total+" packets · "+Math.floor(100*p.received/p.total)+"%";
+ status.textContent=p.complete?"ALL PACKETS PRESENT · INSTALL TO VERIFY FINAL WASM":"MISSING (zero-based): "+p.missing.join(", ");
+}
+function controls(){save.disabled=busy;refresh.disabled=busy;install.disabled=busy||!complete;paste.disabled=busy||!canPaste;saveInstall.disabled=busy}
+async function run(fn){
+ if(busy)return;busy=true;controls();
+ try{await fn()}catch(e){status.textContent="FAIL | "+String(e)}finally{busy=false;controls()}
+}
+refresh.onclick=()=>run(async()=>{show(await transport.status())});
+paste.onclick=()=>run(async()=>{
+ if(!canPaste)throw Error("Clipboard API unavailable; paste manually");
+ const text=await navigator.clipboard.readText();
+ transport.parse(text);input.value=text;status.textContent="PAYLOAD READY · choose SAVE or SAVE & INSTALL";
+});
+async function savePackets(){
+ const p=await transport.accept(transport.parse(input.value));show(p);input.value="";return p;
+}
+async function installModule(){
+ const t=performance.now();
+ const result=await transport.install(checkPocketOS);
+ status.textContent="PASS | "+result+" | SHA-256 + FNV-1a + ABI + readback\nINSTALL "+Math.round(performance.now()-t)+" ms\nOpen a new chat for managed PocketOS boot.";
+}
+save.onclick=()=>run(savePackets);
+saveInstall.onclick=()=>run(async()=>{if((await savePackets()).complete)await installModule()});
+install.onclick=()=>run(installModule);
+refresh.onclick();
+})();
+</script></body></html>

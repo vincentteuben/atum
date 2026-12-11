@@ -22,6 +22,8 @@ jobs:
       - run: node test/chunks.test.mjs
       - run: node tools/render-transport.mjs
       - run: node test/transport.test.mjs
+      - run: node tools/render-pocketos.mjs
+      - run: node test/pocketos.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: atum-build

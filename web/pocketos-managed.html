@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ATUM / PocketOS</title><style>body{background:#101418;color:#eee;font:14px system-ui;margin:0}main{max-width:480px;margin:auto;padding:8px}canvas{display:none;width:min(100%,368px);height:auto;margin:auto;touch-action:none;background:#000}form{display:flex;gap:6px;margin:6px 0}input{flex:1;min-width:0}button,input{font:inherit;padding:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}#state{color:#86efac}[hidden]{display:none!important}</style></head><body><main><canvas id="screen" width="368" height="448"></canvas><div>ATUM / PocketOS · <span id="state" role="status">BOOTING</span> <button id="boot">RETRY BOOT</button></div><form id="form"><input id="cmd" disabled placeholder="PocketOS console" maxlength="95"><button id="send" disabled>Send</button></form><pre id="out"></pre><details id="diagnostics"><summary>Boot diagnostics</summary><pre id="status"></pre></details></main><script>
+(()=>{
+const expected=__MANIFEST__;
+__BOOTSTRAP__
+__ABI_CHECK__
+const el=id=>document.getElementById(id),c=el("screen"),button=el("boot"),state=el("state"),status=el("status"),diagnostics=el("diagnostics");
+let running=false,raf=0,e=null,epoch=0;
+function logConsole(){const a=new Uint8Array(e.memory.buffer),lines=[];for(let i=0;i<e.console_count();i++){const p=e.console_line(i);let end=p;while(end<a.length&&a[end])end++;lines.push(new TextDecoder().decode(a.subarray(p,end)))}el("out").textContent=lines.join("\n")}
+function touch(ev,down){if(!running||!e)return;const r=c.getBoundingClientRect();if(!r.width||!r.height)return;e.touch(Math.max(0,Math.min(367,Math.floor((ev.clientX-r.left)*368/r.width))),Math.max(0,Math.min(447,Math.floor((ev.clientY-r.top)*448/r.height))),down?1:0)}
+c.onpointerdown=ev=>{c.setPointerCapture(ev.pointerId);touch(ev,true)};
+c.onpointermove=ev=>{if(c.hasPointerCapture(ev.pointerId))touch(ev,true)};
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=ev=>touch(ev,false);
+el("form").onsubmit=ev=>{ev.preventDefault();if(!running||!e)return;const s=new TextEncoder().encode(el("cmd").value);if(s.length>95)return;try{const b=new Uint8Array(e.memory.buffer,e.command_buffer(),96);b.fill(0);b.set(s);e.command();logConsole();el("cmd").value=""}catch(err){state.textContent=String(err)}};
+button.onclick=async()=>{
+ if(running)return;running=true;button.hidden=true;button.disabled=true;state.textContent="BOOTING";diagnostics.open=false;el("cmd").disabled=el("send").disabled=true;
+ const lines=[];const log=s=>{lines.push(s);status.textContent=lines.join("\n")};
+ const fail=err=>{cancelAnimationFrame(raf);running=false;e=null;button.hidden=false;button.disabled=false;diagnostics.open=true;c.style.display="none";el("cmd").disabled=el("send").disabled=true;state.textContent="BOOT FAILED";log("FAIL | "+String(err))};
+ const start=performance.now();
+ try{
+  const {instance,bootResult}=await atumBootModule(indexedDB,globalThis.crypto?.subtle,expected,log);
+  e=initPocketOS(instance.exports);
+  log("PASS | PocketOS ABI 1 | 0x1337");
+  const ctx=c.getContext("2d",{alpha:false});if(!ctx)throw Error("Canvas unavailable");
+  const img=ctx.createImageData(368,448);epoch=performance.now();let first=true;
+  function frame(t){try{
+    e.tick(Math.max(0,Math.floor(t-epoch)));
+    const p=new Uint16Array(e.memory.buffer,e.framebuffer(),368*448);
+    for(let i=0;i<p.length;i++){const v=p[i],j=i*4;img.data[j]=(v>>11)*255/31;img.data[j+1]=((v>>5)&63)*255/63;img.data[j+2]=(v&31)*255/31;img.data[j+3]=255}
+    ctx.putImageData(img,0,0);
+    if(first){first=false;c.style.display="block";el("cmd").disabled=el("send").disabled=false;state.textContent="0x"+bootResult.toString(16)+" · RUNNING · "+Math.round(performance.now()-start)+" ms";log("PASS | REAL POCKETOS FIRST FRAME | 368 x 448 RGB565");logConsole()}
+    raf=requestAnimationFrame(frame);
+   }catch(err){fail(err)}}
+  frame(epoch);
+ }catch(err){fail(err)}
+};
+button.onclick();
+})();
+</script></body></html>

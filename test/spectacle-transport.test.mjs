@@ -46,6 +46,7 @@ async function mount(){
  const document={getElementById(id){return nodes[id]??={value:"",textContent:"",style:{},hidden:true,disabled:true,
   getContext(){return {createImageData(w,h){assert.equal(w,1280);assert.equal(h,720);return {data:new Uint8ClampedArray(w*h*4)}},putImageData(img){assert.equal(img.data.length,1280*720*4);assert.ok(img.data.some((v,i)=>i%4!==3&&v!==0));frames++}}}
  }}};
+ document.getElementById("packet");
  await program.runInNewContext({document,indexedDB:mock,WebAssembly,Uint8Array,ArrayBuffer,Blob,Response,DecompressionStream,atob,crypto:webcrypto,performance,DataView,navigator:{clipboard:{async readText(){clipboardReads++;return clipboard}}},requestAnimationFrame(){}});
  return nodes;
 }

@@ -100,4 +100,5 @@ const e=await boot(await WebAssembly.compile(bytes));
 if(e.demo_duration()!==120||e.demo_frame(1)!==0||e.demo_pixels()+1280*720*2>e.memory.buffer.byteLength)throw Error("Native frame check failed");
 console.log("PASS | authentic Spectacle WASM, "+packets.length+" packets, ABI and first frame");
 
+// Exercise the generated launcher with a fresh mock host and the real payload.
 await import("../test/spectacle-transport.test.mjs");

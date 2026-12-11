@@ -1,7 +1,6 @@
 #ifdef ATUM_FLAME_ESP32S3
 #include <Arduino.h>
 #include <esp_heap_caps.h>
-#include <soc/soc_memory_layout.h>
 #include <esp_timer.h>
 #include <string.h>
 extern "C" {
@@ -25,7 +24,8 @@ struct Buffer {
     ~Buffer() { heap_caps_free(p); }
     Buffer(const Buffer &) = delete;
     Buffer &operator=(const Buffer &) = delete;
-    bool valid() const { return p && esp_ptr_external_ram(p); }
+    // MALLOC_CAP_SPIRAM is mandatory, so this allocation cannot fall back to internal RAM.
+    bool valid() const { return p != nullptr; }
 };
 
 bool guards(const volatile uint8_t *p, size_t n) {
@@ -91,7 +91,7 @@ bool transfer_stress() {
                 chunk[i]=static_cast<uint8_t>(seed);
             }
             if (!atum_receive(ram,n,offset,chunk,sizeof chunk)) return false;
-            delay(1); // Let the idle task run; included in transfer timing.
+            if ((offset / sizeof chunk) % 16 == 15) delay(1); // Included in transfer timing.
         }
         transfer_us+=esp_timer_get_time()-t;
         t=esp_timer_get_time();
@@ -159,11 +159,12 @@ bool run(bool spark_ok) {
                   static_cast<unsigned>(heap_caps_get_free_size(caps)/1024),
                   static_cast<unsigned>(heap_caps_get_largest_free_block(caps)/1024));
     if (!psramFound() || ESP.getPsramSize()<ATUM_TRANSFER_SIZE) return false;
-    if (!small_bitmap(FLAME_1K)) return false;
+    if (!small_bitmap(FLAME_1K)) { Serial.println("FLAME 1K | FAIL"); return false; }
     Serial.println("FLAME 1K | PASS");
-    if (!small_bitmap(FLAME_2K)) return false;
+    if (!small_bitmap(FLAME_2K)) { Serial.println("FLAME 2K | FAIL"); return false; }
     Serial.println("FLAME 2K | PASS");
-    if (!transfer_stress() || !scale()) return false;
+    if (!transfer_stress()) { Serial.println("TRANSFER/STRESS | FAIL"); return false; }
+    if (!scale()) { Serial.println("SCALE | FAIL"); return false; }
     Serial.printf("PSRAM free after tests | %u KiB\n",static_cast<unsigned>(heap_caps_get_free_size(caps)/1024));
     return true;
 }

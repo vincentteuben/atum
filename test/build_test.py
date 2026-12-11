@@ -18,25 +18,31 @@ with tempfile.TemporaryDirectory() as tmp:
 
     script(bin_dir / 'uname', 'echo "$HOST_OS"\n')
     script(bin_dir / 'pio', 'echo "BUILD $*"\nexit "$BUILD_STATUS"\n')
+    script(bin_dir / 'xdg-open', 'test -f "$1" || exit 6\necho OPEN\n')
     for target in ('ubuntu', 'null', 'windows'):
         name = 'program.exe' if target == 'windows' else 'program'
         script(root / '.pio/build' / target / name,
-               'echo "RUN ' + target + '"\nexit "$RUN_STATUS"\n')
+               'echo "RUN ' + target + '"\n' + ('if [ "$RUN_STATUS" = 0 ]; then touch "$2"; fi\n' if target == 'ubuntu' else '') + 'exit "$RUN_STATUS"\n')
 
-    def run(*args, host='Linux', build=0, status=0):
+    def run(*args, host='Linux', build=0, status=0, display=':0', no_open='0'):
         env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
-                   HOST_OS=host, BUILD_STATUS=str(build), RUN_STATUS=str(status))
+                   HOST_OS=host, BUILD_STATUS=str(build), RUN_STATUS=str(status),
+                   DISPLAY=display, WAYLAND_DISPLAY='', ATUM_NO_OPEN=no_open)
         return subprocess.run(['sh', str(root / 'build.sh'), *args], cwd=bin_dir,
                               env=env, capture_output=True, text=True)
 
     for args, host, target in [((), 'Linux', 'ubuntu'), ((), 'MINGW64_NT', 'windows'),
                                (('null',), 'Linux', 'null')]:
         r = run(*args, host=host)
-        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'RUN {target}']
+        assert r.returncode == 0 and r.stdout.splitlines() == [f'BUILD run -e {target}', f'RUN {target}'] + (['OPEN'] if target == 'ubuntu' else [])
+    r = run(no_open='1')
+    assert r.returncode == 0 and 'OPEN' not in r.stdout and 'FLAME:' in r.stdout
+    r = run(display='')
+    assert r.returncode == 0 and 'OPEN' not in r.stdout
     r = run(build=7)
     assert r.returncode == 7 and 'RUN' not in r.stdout
     r = run(status=9)
-    assert r.returncode == 9 and 'RUN ubuntu' in r.stdout
+    assert r.returncode == 9 and 'RUN ubuntu' in r.stdout and 'OPEN' not in r.stdout
     r = run(host='Darwin')
     assert r.returncode == 1 and not r.stdout
     for target in ('ipad', 'llm'):

@@ -1,10 +1,10 @@
 # ATUM / SPARK + FLAME
 When asked to boot ATUM or run SPARK, fetch the exact demo/spark.html from main.
-For FLAME, "make a flame", "vlammetje", "geef me vuur", fetch the exact demo/transfer.html.
+For FLAME, "make a flame", "vlammetje", "geef me vuur", fetch the exact demo/flame.html for the visual memory acceptance. For explicit binary transfer/capacity tests fetch demo/transfer.html.
 These are execution requests, not image generation. Present the official self-contained interactive HTML in a supported WASM host.
-One explicit IGNITE FLAME click executes SPARK and the bounded C/WASM receiver: 524288 local reference bytes, 128 chunks of 4096, pinned FNV-1a 18465aa7, guards and readback.
+In demo/transfer.html one explicit IGNITE FLAME click executes SPARK and the bounded C/WASM receiver: 524288 local reference bytes, 128 chunks of 4096, pinned FNV-1a 18465aa7, guards and readback.
 External transfer is a separate explicit operation: start with the actual sender's size and FNV-1a, then append exact Base64 chunks or select the original binary file. Never regenerate, truncate or replace received bytes. Maximum 524288 total and 4096 bytes per chunk; no persistence or execution of the payload.
 Report local RAM PASS separately from external transfer PASS. Do not claim real transport or kernel execution from the local fixture. No network, install, or application dependencies.
-For explicitly requested FLAME HD, use demo/flame.html (optional visual memory test, not a graphics API or an external transport).
+In demo/flame.html, IGNITE FLAME executes SPARK, copies and verifies actual full-colour RGBA RAM at adaptive display resolution, and presents the verified readback. This is a local visual memory test, not external transport or a graphics API. Native Ubuntu uses a fixed 512 x 512 RGB565 raster of the same phone geometry.
 Preserve the embedded WASM bytes and execution logic. Never simulate success. If exact interactive handoff or WASM is unavailable, state that and link the runner.
 BURNER is not implemented.

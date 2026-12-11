@@ -8,7 +8,7 @@ Focus. Control. Leave a sparkle.
 SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
 32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
 FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application or display.
-The original 1K/2K bitmap tests remain regressions. FLAME HD is an optional visual test.
+The original 1K/2K bitmap tests remain regressions. A verified full-colour logo is the visual FLAME acceptance target.
 BURNER is a future milestone.
 No application dependencies.
 
@@ -16,7 +16,7 @@ No application dependencies.
 
     sh build.sh
 
-Build and immediately run the native executable. A failed build never starts an old executable.
+Build and immediately run the native executable. On Ubuntu, verify the 512 x 512 RGB565 logo (512 KiB) and open the PPM produced from verified RAM with `xdg-open`. Headless systems and `ATUM_NO_OPEN=1` skip the viewer. No graphics library is linked. A failed build or verification never opens a stale image.
 
 The shell script selects Ubuntu on Linux and Windows on MSYS/MinGW/Cygwin.
 Override explicitly with `sh build.sh null|ubuntu|windows|ipad|llm` (choose one).
@@ -68,9 +68,11 @@ FNV-1a checks accidental corruption, not authenticity. A new session resets stat
 The iPad/LLM build produces `transfer.html` and `transfer.wasm` as well.
 No host-to-host delivery or application boot is claimed until observed.
 
-## Optional FLAME HD
+## FLAME visual acceptance
 
-[Full-colour runner](demo/flame.html): a compact vector interpretation of the ATUM logo,
+Ubuntu uses the pinned `design/flame_logo_512x512_RGB565.bin` (little-endian RGB565; FNV-1a c956eba4), an offline 2x supersampled raster of the phone logo geometry. Reproduce with `node tools/make_flame_fixture.mjs`. It is not the separately generated illustration. The native host alone converts verified bytes to PPM. Windows supports the same explicit source/output arguments to its executable; automatic viewing is currently Ubuntu only.
+
+[Full-colour runner](demo/flame.html): the original phone vector interpretation of the ATUM logo,
 including the crown, rendered at the canvas CSS width multiplied by device pixel ratio.
 A 4096px side safety cap bounds memory use; allocation failures reduce resolution.
 This is the chosen display resolution, not an exhaustive hardware limit benchmark.

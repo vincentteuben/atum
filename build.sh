@@ -12,7 +12,17 @@ esac
 pio run -e "$target"
 
 case "$target" in
-    null|ubuntu) exec ".pio/build/$target/program" ;;
+    ubuntu)
+        image="$PWD/.pio/build/ubuntu/flame.ppm"
+        rm -f "$image"
+        .pio/build/ubuntu/program design/flame_logo_512x512_RGB565.bin "$image"
+        if [ "${ATUM_NO_OPEN:-0}" != 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+            xdg-open "$image"
+        else
+            echo "FLAME: $image"
+        fi
+        ;;
+    null) exec ".pio/build/null/program" ;;
     windows) exec ".pio/build/$target/program.exe" ;;
     ipad|llm) echo "Open .pio/build/$target/spark.html or transfer.html in the target host." ;;
 esac

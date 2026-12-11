@@ -1,5 +1,5 @@
 #ifdef ATUM_BURNER_WINDOWS
-#include "target/windows/bootloader.h"
+#include "target/windows/adapter.h"
 using NativeBootloader = WindowsBootloader;
 #else
 #include "target/posix/bootloader.h"

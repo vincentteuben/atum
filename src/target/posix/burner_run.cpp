@@ -1,6 +1,6 @@
 #if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU) || defined(ATUM_BURNER_WINDOWS)
 #ifdef ATUM_BURNER_WINDOWS
-#include "target/windows/bootloader.h"
+#include "target/windows/adapter.h"
 using NativeBootloader = WindowsBootloader;
 #else
 #include "target/posix/bootloader.h"

@@ -33,6 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ATUM-BURNER-web
+          include-hidden-files: true
           path: |
             .pio/build/llm/burner.html
             .pio/build/llm/burner.wasm

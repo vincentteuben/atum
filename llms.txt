@@ -8,4 +8,4 @@ The host poisons RAM first, then verifies the return value and every byte.
 The canvas displays RAM readback, not a separately drawn logo.
 If the host cannot execute it, state that limitation and link the runner.
 No network, storage, install, or application dependencies.
-FLAME and BURNER are not implemented in this revision.
+FLAME is implemented for Ubuntu native only; the interactive LLM runner still runs SPARK. BURNER is not implemented.

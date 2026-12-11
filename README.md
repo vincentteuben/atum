@@ -6,8 +6,25 @@
 Focus. Control. Leave a sparkle.
 
 SPARK = execute code, write RAM, read back 0x1337 and all 64 bytes of the
-32 x 16 1BPP bitmap. FLAME and BURNER are future milestones.
+32 x 16 1BPP bitmap. SPARK v1.0 is tagged.
+FLAME (Ubuntu first) copies and verifies 1K and 2K bitmaps in local RAM.
+BURNER is a future milestone.
 No application dependencies.
+
+## Build
+
+    sh build.sh
+    .pio/build/ubuntu/program
+
+The shell script selects Ubuntu on Linux and Windows on MSYS/MinGW/Cygwin.
+Override explicitly with `sh build.sh null|ubuntu|windows|ipad|llm` (choose one).
+Unknown hosts fail rather than guessing. iPad/LLM are explicit build targets.
+
+Ubuntu runs SPARK followed by FLAME: a 128x64 bitmap and a 128x128 bitmap
+with the same 4x logo centred vertically. Each is copied to poisoned RAM
+and read back 1000 times. Reported CPU time covers local copy + verification,
+not inter-host transport. `python3 tools/check.py` checks both SPARK and FLAME
+against the original PNG, including corruption and guard bytes.
 
 ## Targets
 

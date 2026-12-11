@@ -1,4 +1,4 @@
-name: ATUM SPARK
+name: ATUM SPARK + FLAME
 on: [push, pull_request]
 jobs:
   linux:
@@ -15,7 +15,7 @@ jobs:
       - run: pip install platformio
       - run: pio run -e null -t check
       - run: pio run -e null
-      - run: pio run -e ubuntu
+      - run: sh build.sh
       - run: .pio/build/ubuntu/program
       - run: pio run -e ipad
       - run: pio run -e llm

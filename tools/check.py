@@ -36,3 +36,5 @@ if __name__ == '__main__':
         exe = pathlib.Path(tmp) / 'test.exe'
         subprocess.run([os.environ.get('CC','gcc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-Iinclude','src/spark.c','test/spark_test.c','-o',str(exe)],cwd=ROOT,check=True)
         subprocess.run([str(exe),str(fixture)],check=True)
+        subprocess.run([os.environ.get('CC','gcc'),'-std=c11','-Wall','-Wextra','-Werror','-O2','-Iinclude','src/spark.c','src/flame.c','test/flame_test.c','-o',str(exe)],cwd=ROOT,check=True)
+        subprocess.run([str(exe),str(fixture)],check=True)

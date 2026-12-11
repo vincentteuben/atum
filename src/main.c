@@ -1,5 +1,8 @@
 #include <stdio.h>
 #include "atum.h"
+#ifdef ATUM_FLAME
+#include "flame.h"
+#endif
 
 int main(void)
 {
@@ -13,5 +16,9 @@ int main(void)
         putchar('\n');
     }
     printf("\n0x%04X | CPU + RAM\nLeave a sparkle.\n", (unsigned)result);
+    #ifdef ATUM_FLAME
+    return flame_run();
+    #else
     return 0;
+    #endif
 }

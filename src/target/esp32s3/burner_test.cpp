@@ -69,14 +69,14 @@ bool run(bool flame_ok) {
         }
         Serial.println("HEADER + CRC32 rejection | PASS");
     }
-    Serial.println("BOOT | calling independently built Xtensa image v1 from IRAM");
+    Serial.println("BOOT | calling independently built Xtensa image v3 from IRAM");
     if (!b.boot(image1,&result) || result!=42) return false;
     Serial.println("EXEC MEMORY | PASS | return 42");
     Esp32S3Bootloader no_context;
     result=-99;
     if (no_context.boot(image2,&result) || result!=-99) return false;
     if (!b.boot(image2,&result) || result!=42 || context!=42) return false;
-    Serial.println("CONTEXT v2 | PASS | return 42, context 42");
+    Serial.println("CONTEXT v4 | PASS | return 42, context 42");
     if (!b.read(marker_address,&byte)) return false;
     if (byte!=marker) {
         if (!b.write(marker_address,marker)) return false;

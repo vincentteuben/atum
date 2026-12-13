@@ -1,5 +1,6 @@
 """Compile an independent flat native test kernel and wrap it in a boot image."""
-import os, pathlib, struct, subprocess, sys, tempfile, zlib
+import os, pathlib, subprocess, sys, tempfile
+from pack_image import pack
 root = pathlib.Path(__file__).resolve().parents[1]
 output = pathlib.Path(sys.argv[1])
 version = 2 if sys.argv[2:] == ['--context'] else 1
@@ -21,5 +22,4 @@ with tempfile.TemporaryDirectory() as tmp:
                     '-j', '.text', str(obj), str(raw)], check=True)
     payload = raw.read_bytes()
     assert payload
-    output.write_bytes(struct.pack('<4sHHIII', b'BOOT', version, arch, len(payload),
-                                   0, zlib.crc32(payload)) + payload)
+    output.write_bytes(pack(arch, payload, 0, version))

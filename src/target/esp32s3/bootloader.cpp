@@ -1,4 +1,5 @@
 #ifdef ATUM_BURNER_ESP32S3
+#include "native_image.h"
 #include "target/esp32s3/bootloader.h"
 #include <esp_heap_caps.h>
 #include <stdio.h>
@@ -17,15 +18,6 @@ uint32_t le(const uint8_t* p, unsigned n) {
     uint32_t v = 0;
     for (unsigned i=0; i<n; ++i) v |= uint32_t(p[i]) << (8*i);
     return v;
-}
-uint32_t crc32(const uint8_t* p, uint32_t n) {
-    uint32_t crc=0xffffffffu;
-    for (uint32_t i=0; i<n; ++i) {
-        crc ^= p[i];
-        for (unsigned j=0; j<8; ++j)
-            crc=(crc>>1)^((crc&1u)?0xedb88320u:0u);
-    }
-    return ~crc;
 }
 }
 
@@ -89,13 +81,13 @@ bool Esp32S3Bootloader::boot(uint32_t address, int32_t* result) {
     uint8_t h[header_size];
     if (!load(address,h,sizeof h)) return false;
     const uint32_t version=le(h+4,2), size=le(h+8,4), entry=le(h+12,4);
-    if (memcmp(h,"BOOT",4) || (version!=1 && version!=2) ||
-        (version==2 && !context_) || le(h+6,2)!=machine ||
+    if (memcmp(h,"BOOT",4) || (version != 3 && version != 4) ||
+        (version == 4 && !context_) || le(h+6,2)!=machine ||
         !size || size>max_code || size>cap-address-header_size ||
         entry>=size || entry%4) return false;
     auto* staging=static_cast<uint8_t*>(heap_caps_malloc(size,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
     if (!staging) return false;
-    if (!load(address+header_size,staging,size) || crc32(staging,size)!=le(h+16,4)) {
+    if (!load(address+header_size,staging,size) || atum::native_image_crc(h, staging, size)!=le(h+16,4)) {
         heap_caps_free(staging); return false;
     }
     // Executable internal IRAM is accessed only through aligned 32-bit words.
@@ -120,7 +112,7 @@ bool Esp32S3Bootloader::boot(uint32_t address, int32_t* result) {
     using ContextEntry=int32_t (*)(void*);
     const uintptr_t target=reinterpret_cast<uintptr_t>(exec)+entry;
     // Trusted local native image only; CRC32 is not authentication.
-    const int32_t value=version==1 ? reinterpret_cast<Entry>(target)()
+    const int32_t value=version == 3 ? reinterpret_cast<Entry>(target)()
                                   : reinterpret_cast<ContextEntry>(target)(context_);
     heap_caps_free(exec);
     *result=value;

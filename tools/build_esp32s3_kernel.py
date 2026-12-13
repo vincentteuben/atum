@@ -1,7 +1,9 @@
 """Build two independent, relocation-free Xtensa kernels before firmware compilation."""
 Import("env")
-import pathlib, re, struct, subprocess, zlib
+import pathlib, re, subprocess, sys
 root = pathlib.Path(env.subst("$PROJECT_DIR"))
+sys.path.insert(0, str(root / "tools"))
+from pack_image import pack
 build = pathlib.Path(env.subst("$BUILD_DIR")).resolve()
 build.mkdir(parents=True, exist_ok=True)
 package = env.PioPlatform().get_package_dir("toolchain-xtensa-esp32s3")
@@ -34,7 +36,7 @@ for version, source in [(1, "hello.c"), (2, "context.c")]:
     payload = raw.read_bytes()
     if not 0 < len(payload) < 236:
         raise RuntimeError("Unexpected kernel size")
-    data = struct.pack("<4sHHIII", b"BOOT", version, 5, len(payload), 0, zlib.crc32(payload)) + payload
+    data = pack(5, payload, 0, version)
     image.write_bytes(data)
     parts.append("static const uint8_t atum_kernel_v%d[] = {%s};" %
                  (version, ",".join("0x%02x" % b for b in data)))

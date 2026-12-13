@@ -1,4 +1,5 @@
 #if defined(ATUM_BURNER_NULL) || defined(ATUM_BURNER_UBUNTU)
+#include "native_image.h"
 #include "target/posix/bootloader.h"
 #include <fcntl.h>
 #include <unistd.h>
@@ -25,16 +26,6 @@ uint32_t le(const uint8_t* p, unsigned n)
     return result;
 }
 
-uint32_t crc32(const uint8_t* data, uint32_t size)
-{
-    uint32_t crc = 0xffffffffu;
-    for (uint32_t i = 0; i < size; ++i) {
-        crc ^= data[i];
-        for (unsigned j = 0; j < 8; ++j)
-            crc = (crc >> 1) ^ ((crc & 1u) ? 0xedb88320u : 0u);
-    }
-    return ~crc;
-}
 }
 
 PosixBootloader::PosixBootloader(const char* path, void* context) : context_(context)
@@ -99,8 +90,8 @@ bool PosixBootloader::boot(uint32_t address, int32_t* result)
     uint8_t h[header_size];
     if (pread(fd_, h, sizeof h, address) != static_cast<ssize_t>(sizeof h)) return false;
     const uint32_t version = le(h+4, 2);
-    if (std::memcmp(h, "BOOT", 4) || (version != 1 && version != 2) ||
-        (version == 2 && !context_) || le(h+6, 2) != machine) return false;
+    if (std::memcmp(h, "BOOT", 4) || (version != 3 && version != 4) ||
+        (version == 4 && !context_) || le(h+6, 2) != machine) return false;
     const uint32_t size = le(h+8, 4), entry = le(h+12, 4);
     if (!size || size > cap - address - header_size || entry >= size) return false;
 #if defined(__aarch64__)
@@ -108,7 +99,7 @@ bool PosixBootloader::boot(uint32_t address, int32_t* result)
 #endif
     std::vector<uint8_t> payload(size);
     if (pread(fd_, payload.data(), size, address + header_size) != static_cast<ssize_t>(size) ||
-        crc32(payload.data(), size) != le(h+16, 4)) return false;
+        atum::native_image_crc(h, payload.data(), size) != le(h+16, 4)) return false;
 
     // Trusted local native image; CRC is not an authenticity mechanism.
     void* memory = mmap(nullptr, size, PROT_READ | PROT_WRITE,
@@ -123,7 +114,7 @@ bool PosixBootloader::boot(uint32_t address, int32_t* result)
     }
     using Entry = int32_t (*)();
     using ContextEntry = int32_t (*)(void*);
-    const int32_t value = version == 1 ? reinterpret_cast<Entry>(code + entry)()
+    const int32_t value = version == 3 ? reinterpret_cast<Entry>(code + entry)()
         : reinterpret_cast<ContextEntry>(code + entry)(context_);
     munmap(memory, size);
     *result = value;

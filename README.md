@@ -149,14 +149,14 @@ kernel image or arbitrary power failure during install.
 The pre-build script independently compiles the existing hello.c and
 context.c with the Xtensa-S3 windowed ABI and checks the entry symbol and
 absence of .text relocations. Image machine ID 5 uses the existing 20-byte
-BOOT header, CRC32 and versions 1/2. Only trusted, self-contained local
+BOOT header, header+payload CRC32 and native versions 3/4. Only trusted, self-contained local
 kernels with aligned entry and no external symbols or relocations are
 supported. The adapter stages in PSRAM, verifies, copies using aligned
 32-bit writes to executable internal IRAM and calls the entry point.
 The tiny acceptance kernels do not establish large-payload capacity.
 
 First boot: all 256 loopback and storage values, header/CRC rejection,
-v1 returning 42 and v2 modifying opaque context, then a durable marker.
+v3 returning 42 and v4 modifying opaque context, then a durable marker.
 Expect BURNER INSTALL PASS. Disconnect/reconnect power (do not upload
 again). After SPARK/FLAME regressions, existing images and all stored
 bytes must match without reinstall. Expect BURNER ACCEPTED.
@@ -203,14 +203,17 @@ native binary; the acceptance runner installs it at address 256, validates
 its header and CRC32, loads it and executes it. No statically linked kernel.
 The kernel returns 42; a second process tests persistence and kernel boot.
 
-Image v1: 20 little-endian header bytes: magic BOOT (4), version (u16 = 1),
+Image: 20 little-endian header bytes: magic BOOT (4), version (u16),
 CPU/ABI (u16: 1 = Linux x86-64, 2 = Linux AArch64, 3 = Windows x64, 4 = WASM32), payload size (u32), entry offset (u32),
-IEEE CRC32 of payload (u32). Payload is flat native code with no imports or
-relocations, entry signature int32_t(void). Native image version 2 uses the
-same 20-byte header with version=2 and entry signature int32_t(void*). The
+CRC32 (u32). Native image v3 uses int32_t(void); v4 uses int32_t(void*).
+Both checksum the first 16 header bytes followed by the payload. Payload is
+flat native code with no imports or relocations. The
 caller may supply an opaque context to the native adapter constructor; it is
 passed unchanged to the kernel and never interpreted by ATUM. Missing context
-fails closed. Version 1 remains unchanged. No automatic boot strategy.
+fails closed. Native v1/v2 images are rejected; repackage trusted original
+payloads with tools/pack_image.py (CLI entry ABI 1 or 2 maps to wire v3/v4).
+Consumers requiring old images must keep their explicitly pinned old loader.
+WASM v1 remains unchanged (fixed entry zero, payload CRC). No automatic boot strategy.
 Only use trusted local images; CRC32 is not authentication or isolation.
 No physical radio, power-loss transaction guarantee, OTA or A/B yet.
 The host acceptance image is trusted local code; never load untrusted images.
@@ -237,3 +240,5 @@ must still be accepted. TX/RX is local loopback, not physical radio.
 `Boot github.com/vincentteuben/atum`
 
 See [llms.txt](llms.txt).
+
+Native migration: new firmware will not accept previously installed v1/v2 native images. Explicitly reinstall trusted v3/v4 images; do not erase unrelated NVS or automatically migrate arbitrary bytes. CRC detects accidental corruption, not maliciously recalculated checksums or untrusted native code.

@@ -1,4 +1,5 @@
 #ifdef ATUM_BURNER_WINDOWS
+#include "native_image.h"
 #include "target/windows/adapter.h"
 #include <cstring>
 #include <vector>
@@ -14,16 +15,6 @@ uint32_t le(const uint8_t* p, unsigned n)
     uint32_t result = 0;
     for (unsigned i = 0; i < n; ++i) result |= uint32_t(p[i]) << (8 * i);
     return result;
-}
-uint32_t crc32(const uint8_t* data, uint32_t size)
-{
-    uint32_t crc = 0xffffffffu;
-    for (uint32_t i = 0; i < size; ++i) {
-        crc ^= data[i];
-        for (unsigned j = 0; j < 8; ++j)
-            crc = (crc >> 1) ^ ((crc & 1u) ? 0xedb88320u : 0u);
-    }
-    return ~crc;
 }
 bool seek(HANDLE f, uint32_t offset)
 {
@@ -98,13 +89,13 @@ bool WindowsBootloader::boot(uint32_t address, int32_t* result)
     uint8_t h[header_size];
     if (!read_bytes(address, h, sizeof h)) return false;
     const uint32_t version = le(h+4, 2);
-    if (std::memcmp(h, "BOOT", 4) || (version != 1 && version != 2) ||
-        (version == 2 && !context_) || le(h+6, 2) != 3) return false;
+    if (std::memcmp(h, "BOOT", 4) || (version != 3 && version != 4) ||
+        (version == 4 && !context_) || le(h+6, 2) != 3) return false;
     const uint32_t size = le(h+8, 4), entry = le(h+12, 4);
     if (!size || size > cap-address-header_size || entry >= size) return false;
     std::vector<uint8_t> payload(size);
     if (!read_bytes(address+header_size, payload.data(), size) ||
-        crc32(payload.data(), size) != le(h+16, 4)) return false;
+        atum::native_image_crc(h, payload.data(), size) != le(h+16, 4)) return false;
 
     // Trusted native image; honor the host's executable memory policy.
     void* memory = VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
@@ -119,7 +110,7 @@ bool WindowsBootloader::boot(uint32_t address, int32_t* result)
     using Entry = int32_t (*)();
     using ContextEntry = int32_t (*)(void*);
     auto* code = static_cast<char*>(memory)+entry;
-    const int32_t value = version == 1 ? reinterpret_cast<Entry>(code)()
+    const int32_t value = version == 3 ? reinterpret_cast<Entry>(code)()
         : reinterpret_cast<ContextEntry>(code)(context_);
     VirtualFree(memory, 0, MEM_RELEASE);
     *result = value;

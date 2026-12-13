@@ -44,11 +44,19 @@ int main(int argc, char** argv)
     };
     install();
     assert(!b.boot(256, nullptr) && !b.boot(b.capacity(), &result) && result == -99);
-    for (unsigned offset : {0u, 4u, 6u, 8u, 12u, 16u, 20u}) {
-        assert(b.write(256+offset, image[offset] ^ 0xff));
-        assert(!b.boot(256, &result) && result == -99);
-        assert(b.write(256+offset, image[offset]));
+    assert(image[4] == 3 && image[5] == 0);
+    // Every single-bit mutation of header, checksum and payload must fail.
+    for (uint32_t offset = 0; offset < image.size(); ++offset) {
+        for (unsigned bit = 0; bit < 8; ++bit) {
+            assert(b.write(256+offset, image[offset] ^ (1u << bit)));
+            assert(!b.boot(256, &result) && result == -99);
+            assert(b.write(256+offset, image[offset]));
+        }
     }
+    // Explicitly refuse a legacy image rather than silently downgrade.
+    assert(b.write(260, 1));
+    assert(!b.boot(256, &result) && result == -99);
+    assert(b.write(260, image[4]));
     assert(b.boot(256, &result) && result == 42);
     std::puts("PASS | TX/RX all bytes, durable storage, bounds, header/CRC rejection, native kernel");
 }

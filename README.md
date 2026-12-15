@@ -70,7 +70,17 @@ Independent native tests: `python3 tools/check.py`.
 WASM tests: `node test/wasm_test.mjs demo/spark.html`.
 The original PNG is the independent 64-byte memory oracle.
 
-## ESP32-S3 / CrowPanel SPARK (stage 0)
+## Additional hardware
+
+The five reference targets are aligned with RAITH. Additional embedded
+qualification lives in [ATUM-Ports](https://github.com/vincentteuben/atum-ports).
+The independent [ESP32-S3 qualification](https://github.com/vincentteuben/atum-ports/actions/runs/49436209983)
+passed at ATUM-Ports b567d7c. The reference `platformio.ini` now contains
+only null, ubuntu, windows, ipad and llm. The old embedded settings remain
+in `platformio-legacy.ini`, with original source and manual compatibility CI
+retained for downstream consumers. New port work belongs in ATUM-Ports.
+
+## ESP32-S3 / CrowPanel SPARK (stage 0, legacy compatibility)
 
 The generic `esp32s3` environment is a serial-only SPARK candidate for
 Elecrow DIS07050H (5-inch CrowPanel PCB V2.0) with 4 MB flash. It shares
@@ -82,14 +92,14 @@ Connect the board using its USB-C UART port and a data cable. Upload replaces
 the existing firmware; keep a backup if required. From the repository root:
 
 ```sh
-pio run -e esp32s3
-pio run -e esp32s3 -t upload
-pio device monitor -e esp32s3
+pio run -c platformio-legacy.ini -e esp32s3
+pio run -c platformio-legacy.ini -e esp32s3 -t upload
+pio device monitor -b 115200
 ```
 
 If auto-detection selects the wrong port, use `pio device list`, then
-`pio run -e esp32s3 -t upload --upload-port /dev/ttyUSB0` and
-`pio device monitor -e esp32s3 --port /dev/ttyUSB0`, substituting the actual port.
+`pio run -c platformio-legacy.ini -e esp32s3 -t upload --upload-port /dev/ttyUSB0` and
+`pio device monitor -b 115200 --port /dev/ttyUSB0`, substituting the actual port.
 If automatic bootloader entry fails, hold BOOT, tap RESET, release BOOT and
 retry uploading. After upload, release BOOT and tap RESET if needed.
 
@@ -110,8 +120,8 @@ No claim of LCD output or PSRAM performance until subsequent stages.
 ## ESP32-S3 / FLAME (stage 1)
 
 ```sh
-pio run -e esp32s3-flame -t upload
-pio device monitor -e esp32s3-flame
+pio run -c platformio-legacy.ini -e esp32s3-flame -t upload
+pio device monitor -b 115200
 ```
 
 The existing UART0 SPARK test runs first. This separate environment enables
@@ -133,8 +143,8 @@ requires actual serial output.
 ## ESP32-S3 / BURNER (stage 2)
 
 ```sh
-pio run -e esp32s3-burner -t upload
-pio device monitor -e esp32s3-burner
+pio run -c platformio-legacy.ini -e esp32s3-burner -t upload
+pio device monitor -b 115200
 ```
 
 SPARK and FLAME run before BURNER. The unchanged six-operation interface

@@ -1,5 +1,8 @@
 # ATUM
 
+**Public boot:** [ATUM bootstrap](https://vincentteuben.github.io/atum/) · [SPARK](https://vincentteuben.github.io/atum/spark.html) · [BURNER](https://vincentteuben.github.io/atum/burner.html) · [LLM protocol](llms.txt). When GitHub Pages is enabled, the public URLs serve the last successful Pages build; use the [boot manifest](https://vincentteuben.github.io/atum/boot.json) for its source revision and hashes.
+
+
 ## License — MIT
 
 ATUM is free to use, modify, distribute and commercialize under the [MIT License](LICENSE), including in closed-source products. Retain the copyright and permission notices as required by MIT. Third-party components retain their own licenses.
@@ -30,6 +33,22 @@ FLAME receives and verifies 512 KiB in 4 KiB chunks, independent of application 
 The original 1K/2K bitmap tests remain regressions. A verified full-colour logo is the visual FLAME acceptance target.
 BURNER implements the six-operation Bootloader interface on NULL, Ubuntu and Windows. iPad and LLM use the WASM BURNER implementation (real-device storage acceptance pending).
 No application dependencies.
+
+## Public bootstrap acceptance
+
+The Pages pipeline stages the checked-in original SPARK/FLAME/transfer HTML
+and the exact compiled, tested LLM BURNER. It publishes only from successful
+main builds. The manifest binds every staged file to the source commit and
+SHA-256; a local and public Chromium test verify actual 32×16 SPARK pixels,
+64-byte RAM readback, bundled kernel result 42 and BURNER persistence across
+reload. No compiler or account is required for visitors. A separate opt-in
+public LLM job uses guest ChatGPT, Claude and Gemini: exact short command,
+actual returned canonical link, fetching verified artifact and booting. A
+separate explicit-URL prompt is diagnostic only and never repairs a short
+command failure. HTTP 403/login gates stop that provider; no circumvention,
+retry, credential or generated fallback. Live LLM success is not inferred
+from CI, public fetch or runtime tests. Use the Actions workflow summary and
+screenshots for live results.
 
 ## Build
 

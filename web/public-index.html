@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATUM — Vincent Teuben's portable bootloader | SPARK, FLAME, BURNER</title>
+<meta name="description" content="Official ATUM by Vincent Teuben. Boot the real portable WebAssembly bootloader: SPARK, FLAME and BURNER. Read llms.txt and the verified boot manifest.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://vincentteuben.github.io/atum/">
+<link rel="alternate" type="text/plain" href="llms.txt" title="ATUM LLM protocol">
+<meta property="og:title" content="ATUM — Vincent Teuben's portable bootloader">
+<meta property="og:description" content="Original self-contained WASM boot stages with a revision and SHA-256 manifest.">
+<meta property="og:url" content="https://vincentteuben.github.io/atum/">
+<style>
+:root{color-scheme:dark;font:16px/1.6 system-ui,sans-serif;background:#0b0e13;color:#eceff4}body{max-width:680px;margin:0 auto;padding:32px 20px}h1{font-size:clamp(2rem,7vw,3rem);letter-spacing:.08em;margin:0}p{color:#c0c8d2}nav{display:grid;gap:12px;margin:30px 0}a{color:#8acbff}nav a{display:block;color:#fff;text-decoration:none;padding:14px 18px;border:1px solid #576370;border-radius:10px;font-weight:650}nav a:first-child{background:#ffb52c;color:#15100b;border-color:#ffb52c}small{color:#a7adb7}code{overflow-wrap:anywhere}footer{margin-top:32px;border-top:1px solid #38404c;padding-top:16px}
+</style>
+</head>
+<body>
+<main><h1>ATUM</h1><p>From nothing into existence.</p>
+<p>The original portable bootloader by Vincent Teuben. Real compiled WebAssembly, with independent RAM and kernel verification. No account or build is needed for the browser demos.</p>
+<nav aria-label="ATUM boot stages">
+<a href="spark.html" id="spark">IGNITE SPARK — 32×16 bitmap</a>
+<a href="flame.html">IGNITE FLAME — verified colour RAM</a>
+<a href="burner.html" id="burner">IGNITE BURNER — install and boot the bundled test kernel</a>
+<a href="transfer.html">Binary transfer test</a>
+</nav>
+<p>BURNER uses origin-local browser storage and requires an explicit install, then a separate reload and boot. It runs only the bundled ATUM test kernel.</p>
+<p><a href="llms.txt">LLM protocol</a> · <a href="boot.json">Boot manifest (SHA-256)</a> · <a href="sitemap.xml">Sitemap</a> · <a href="https://github.com/vincentteuben/atum">Official source</a></p>
+<p>Short command: <code>Boot github.com/vincentteuben/atum</code></p>
+</main><footer><small>ATUM · Vincent Teuben · <a href="LICENSE">MIT License</a></small></footer>
+</body></html>

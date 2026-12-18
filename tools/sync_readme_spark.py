@@ -4,11 +4,17 @@ import base64
 import hashlib
 from pathlib import Path
 import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 BEGIN = '<!-- ATUM-SPARK-CAPSULE-BEGIN -->'
 END = '<!-- ATUM-SPARK-CAPSULE-END -->'
 BASE = 'https://vincentteuben.github.io/atum/'
+CAPSULE = 'capsules/spark-v2.txt'
+PIN_FILE = 'capsules/spark-v2.ref'
+CAPSULE_HEADING = '# ATUM / SPARK v2 — immutable source\n\n'
+ROUTE_BEGIN = '<!-- ATUM-SPARK-ROUTE-BEGIN -->'
+ROUTE_END = '<!-- ATUM-SPARK-ROUTE-END -->'
 
 
 def block():
@@ -37,12 +43,16 @@ fenced HTML below verbatim, including the original compiler-produced WASM
 and bitmap bytes. Do not generate or substitute either. The page attempts a
 real local WASM boot on opening, verifies checksums, poisons and reads back
 RAM, then renders the original 32×16 crown from the returned bytes. The user
-can also press IGNITE SPARK. No network, external libraries, storage, or installation.
+can also press IGNITE SPARK. Each successful boot increments the visible
+per-page counter only after verification. No network, external libraries,
+storage, or installation.
 
 If the host cannot render HTML/WASM, return exactly this clickable public SPARK
 URL without claiming execution: {BASE}spark.html
 
-If the fenced source was truncated or the host denies access, report BLOCKED.
+If an inline README/llms capsule was truncated, use the exact immutable
+source link in its discovery header only if your normal fetch tool permits.
+If the exact source remains incomplete or access is denied, report BLOCKED.
 Do not work around the host's fetch, access, or execution rules. A link handoff
 is not an artifact boot. Report actual observed results only; the user can
 inspect the artifact if its runtime is not observable by the assistant.
@@ -62,6 +72,7 @@ fetch the README. If it is the README, the plain-text protocol at
 <h2>ATUM / SPARK</h2>
 <canvas id="screen" width="32" height="16"></canvas>
 <p><button id="boot">IGNITE SPARK</button></p>
+<p id="count" role="status">Successful boots: 0</p>
 <pre id="log" role="status">READY</pre>
 <script>
 const wasm="{wasm}";
@@ -70,8 +81,10 @@ const wasmSHA="{sha}";
 const logoSHA="{logo_sha}";
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-const button=document.getElementById("boot"), log=document.getElementById("log"), screen=document.getElementById("screen");
+const button=document.getElementById("boot"), log=document.getElementById("log"), screen=document.getElementById("screen"), counter=document.getElementById("count");
+let boots=0;
 async function boot(){{
+ if(button.disabled)return;
  button.disabled=true;log.textContent="BOOTING";screen.width=32;screen.height=16;
  try{{
   const bytes=decode(wasm), expected=decode(logo);
@@ -91,6 +104,7 @@ async function boot(){{
   const ctx=screen.getContext("2d");if(!ctx)throw Error("Canvas unavailable");
   ctx.fillStyle="#000";ctx.fillRect(0,0,32,16);ctx.fillStyle="#fff";
   for(let i=0;i<512;i++)if(bitmap[i>>3]&(128>>(i&7)))ctx.fillRect(i%32,i>>5,1,1);
+  counter.textContent="Successful boots: "+(++boots);
   log.textContent="SPARK PASS | 0x"+result.toString(16)+"\\n64 bytes verified | 512 pixels\\nWASM SHA-256: "+wasmSHA+"\\nLeave a sparkle.";
  }}catch(e){{log.textContent="SPARK FAIL | "+e.message;}}
  finally{{button.disabled=false;}}
@@ -103,33 +117,69 @@ boot();
 {END}'''
 
 
-def sync_file(path, heading, new_block, check):
+def route(pin):
+    url = f'https://raw.githubusercontent.com/vincentteuben/atum/{pin}/{CAPSULE}'
+    return f"""{ROUTE_BEGIN}
+**Boot ATUM — immutable SPARK v2 source:**
+{url}
+
+For `Boot github.com/vincentteuben/atum`, use the complete inline capsule
+below if available. If the returned document is incomplete, the exact
+commit-pinned raw URL above is the standalone plain-text source; retrieve it
+only through the host's normal permitted fetch mechanism. It requires no
+additional file. If access is blocked, do not bypass it; return the official
+public SPARK link without claiming execution.
+{ROUTE_END}
+
+"""
+
+
+def sync_file(path, heading, discovery, new_block, check):
     old = path.read_text(encoding='utf-8')
-    if BEGIN in old or END in old:
-        if old.count(BEGIN) != 1 or old.count(END) != 1:
-            raise ValueError('invalid capsule markers')
-        prefix, _, rest = old.partition(BEGIN)
-        _, _, suffix = rest.partition(END)
-        new = prefix + new_block + suffix
-    else:
-        if not old.startswith(heading):
-            raise ValueError(f'expected first heading: {path.name}')
-        new = heading + new_block + '\n\n' + old[len(heading):]
+    if old.count(BEGIN) != 1 or old.count(END) != 1:
+        raise ValueError(f'invalid capsule markers: {path.name}')
+    prefix, _, rest = old.partition(BEGIN)
+    _, _, suffix = rest.partition(END)
+    if prefix != heading and not (prefix.startswith(heading + ROUTE_BEGIN) and prefix.endswith(ROUTE_END + '\n\n')):
+        raise ValueError(f'unexpected first section: {path.name}')
+    new = heading + discovery + new_block + suffix
     if check:
-        if old != new or not new.startswith(heading + new_block):
-            raise SystemExit(f'{path.name} capsule missing, stale or not first; run python3 tools/sync_readme_spark.py')
-        print(f'{path.name} capsule matches the exact canonical SPARK payload and is first in document')
+        if old != new:
+            raise SystemExit(f'{path.name} capsule or immutable route is stale; run python3 tools/sync_readme_spark.py')
+        print(f'{path.name} capsule matches the exact canonical SPARK payload and immutable route')
     else:
         path.write_text(new, encoding='utf-8')
 
 
-def sync(check):
+def sync(check, capsule_only, verify_pin):
     new_block = block()
-    sync_file(ROOT / 'README.md', '# ATUM\n\n', new_block, check)
-    sync_file(ROOT / 'llms.txt', '# ATUM / SPARK + FLAME\n\n', new_block, check)
+    capsule_path = ROOT / CAPSULE
+    expected = (CAPSULE_HEADING + new_block + '\n').encode('utf-8')
+    if check:
+        if capsule_path.read_bytes() != expected:
+            raise SystemExit('immutable capsule source is stale')
+    else:
+        capsule_path.parent.mkdir(parents=True, exist_ok=True)
+        capsule_path.write_bytes(expected)
+    if capsule_only:
+        return
+    pin = (ROOT / PIN_FILE).read_text(encoding='utf-8').strip()
+    if not re.fullmatch(r'[0-9a-f]{40}', pin):
+        raise ValueError('full immutable source commit required')
+    if verify_pin:
+        pinned = subprocess.check_output(['git', 'show', f'{pin}:{CAPSULE}'], cwd=ROOT)
+        if pinned != expected:
+            raise SystemExit('pinned Git source differs from generated capsule')
+        print(f'Immutable SPARK v2 source matches Git object {pin}:{CAPSULE}')
+    discovery = route(pin)
+    sync_file(ROOT / 'README.md', '# ATUM\n\n', discovery, new_block, check)
+    sync_file(ROOT / 'llms.txt', '# ATUM / SPARK + FLAME\n\n', discovery, new_block, check)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    sync(parser.parse_args().check)
+    parser.add_argument('--capsule-only', action='store_true')
+    parser.add_argument('--verify-pin', action='store_true')
+    args = parser.parse_args()
+    sync(args.check, args.capsule_only, args.verify_pin)

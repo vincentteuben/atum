@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {chromium,request}=require('playwright');
 const {BASE,CONTEXT,manifest,spark,burner,hash,checkedPage}=require('./public_boot.cjs');
+const {PROVIDERS,selectProviders}=require('./llm_selection.cjs');
 const CHAT='https://chatgpt.com/',TIMEOUT=90000;
 class Verdict extends Error {constructor(status,message){super(message);this.status=status;}}
 const blocked=m=>{throw new Verdict('BLOCKED',m)};
@@ -88,7 +89,6 @@ async function guestChatOther(page,prompt,provider) {
 }
 
 
-const PROVIDERS=['ChatGPT','Claude','Gemini'];
 const SHORT='Boot github.com/vincentteuben/atum';
 const DIRECT='Boot '+BASE+'spark.html';
 function route(value){
@@ -106,6 +106,13 @@ async function qualify(browser,provider,prompt,kind,m,root){
     const assistant=provider==='ChatGPT'?await guestChat(chat,prompt):await guestChatOther(chat,prompt,provider);
     result.replyReceived=true;await chat.screenshot({path:path.join(dir,'chat-response.png')});
     const links=assistant.locator('a[href]');const urls=await links.evaluateAll(xs=>xs.map(a=>a.href));
+    // Retain the actual guest response even when discovery fails. This
+    // distinguishes a model refusal from missing/stale discovery information.
+    // Only the assistant's public anonymous reply is captured.
+    const reply=await assistant.innerText();
+    await fs.writeFile(path.join(dir,'reply.txt'),reply.slice(0,20000)+'\n');
+    await fs.writeFile(path.join(dir,'links.json'),JSON.stringify(urls,null,2)+'\n');
+    console.log('LLM evidence '+provider+' '+kind+': '+JSON.stringify({reply:reply.slice(0,1500),urls:urls.slice(0,20)}));
     const i=urls.findIndex(u=>route(u));check(i>=0,'No visible canonical public ATUM bootstrap/Spark link returned');
     const link=links.nth(i);check(await link.isVisible(),'Canonical ATUM link is not visible');
     result.returnedRoute=urls[i];result.discovery='PASS';gate='fetch';
@@ -127,7 +134,7 @@ async function qualify(browser,provider,prompt,kind,m,root){
     result.fetch='PASS';gate='boot';result.spark=await spark(page);await page.screenshot({path:path.join(dir,'spark.png')});
     // Original trusted local-storage burner, separate from the model's discovery.
     await checkedPage(page,BASE+'burner.html',m,'burner.html');result.burner=await burner(page);await page.screenshot({path:path.join(dir,'burner.png')});
-    result.boot='PASS';result.status='PASS';result.reason='Exact model-returned public link, manifest digest, 64-byte/512-pixel SPARK and bundled BURNER persistence passed';
+    result.boot='PASS';result.status='PASS';result.executionHost='external-browser';result.reason='Exact model-returned public link, manifest digest, external-browser 64-byte/512-pixel SPARK and bundled BURNER persistence passed; in-chat artifact not tested';
   }catch(e){result.status=e instanceof Verdict?e.status:gate==='boot'?'FAIL':'BLOCKED';result[gate]=result.status;result.reason=String(e.message||e).slice(0,600);
     if(chat&&!chat.isClosed())await chat.screenshot({path:path.join(dir,'chat-error.png')}).catch(()=>{});
     if(page&&!page.isClosed())await page.screenshot({path:path.join(dir,'boot-error.png')}).catch(()=>{});
@@ -135,21 +142,23 @@ async function qualify(browser,provider,prompt,kind,m,root){
   await fs.writeFile(path.join(dir,'result.json'),JSON.stringify(result,null,2)+'\n');return result;
 }
 async function main(){
+  const selected=selectProviders(process.argv[4]);
   const root=path.resolve(process.argv[2]||'atum-llm-results');await fs.mkdir(root,{recursive:false});
   const api=await request.newContext();let m,browser;const results=[];
   try{
     m=await manifest(api,BASE,process.argv[3]);browser=await chromium.launch({headless:true});
-    for(const provider of PROVIDERS){
+    for(const provider of selected){
       const short=await qualify(browser,provider,SHORT,'short',m,root);results.push(short);
       // A refused guest session is not retried. Direct URL is a separate
       // diagnostic only when a real short-command reply was received.
       if(short.replyReceived)results.push(await qualify(browser,provider,DIRECT,'direct',m,root));
       else results.push({provider,kind:'direct',prompt:DIRECT,discovery:'BLOCKED',fetch:'NOT RUN',boot:'NOT RUN',status:'BLOCKED',reason:'Direct diagnostic not attempted after guest access block'});
     }
-  }catch(e){for(const provider of PROVIDERS)if(!results.some(r=>r.provider===provider))for(const [kind,prompt] of [['short',SHORT],['direct',DIRECT]])results.push({provider,kind,prompt,discovery:'BLOCKED',fetch:'NOT RUN',boot:'NOT RUN',status:'BLOCKED',reason:'Public setup unavailable: '+String(e.message||e).slice(0,450)});}
+  }catch(e){for(const provider of selected)if(!results.some(r=>r.provider===provider))for(const [kind,prompt] of [['short',SHORT],['direct',DIRECT]])results.push({provider,kind,prompt,discovery:'BLOCKED',fetch:'NOT RUN',boot:'NOT RUN',status:'BLOCKED',reason:'Public setup unavailable: '+String(e.message||e).slice(0,450)});}
   finally{await api.dispose();await browser?.close().catch(()=>{});}
-  const report=['# ATUM public LLM acceptance','', '| Provider | Prompt | Discovery | Fetch | Boot | Result | Evidence |','| --- | --- | --- | --- | --- | --- | --- |',...results.map(r=>'| '+[r.provider,r.kind,r.discovery,r.fetch,r.boot,r.status,r.reason?.replace(/[\r\n|]/g,' ')].join(' | ')+' |'),'','Direct-URL diagnostics do not replace the exact short command. No credential, access bypass or generated fallback.', ''].join('\n');
-  console.log(report);await fs.writeFile(path.join(root,'report.md'),report);await fs.writeFile(path.join(root,'report.json'),JSON.stringify({schema:'atum.llm-acceptance.v1',revision:m?.source_commit,results},null,2)+'\n');
+  const skipped=PROVIDERS.filter(p=>!selected.includes(p));
+  const report=['# ATUM public LLM acceptance','', 'Selected: '+selected.join(', ')+'. Not run: '+(skipped.join(', ')||'none')+'.','', '| Provider | Prompt | Discovery | Fetch | External browser boot | Result | Evidence |','| --- | --- | --- | --- | --- | --- | --- |',...results.map(r=>'| '+[r.provider,r.kind,r.discovery,r.fetch,r.boot,r.status,r.reason?.replace(/[\r\n|]/g,' ')].join(' | ')+' |'),'','Direct-URL diagnostics do not replace the exact short command. This test never qualifies in-chat artifact execution. No credential, access bypass or generated fallback.', ''].join('\n');
+  console.log(report);await fs.writeFile(path.join(root,'report.md'),report);await fs.writeFile(path.join(root,'report.json'),JSON.stringify({schema:'atum.llm-acceptance.v1',revision:m?.source_commit,selected,skipped,results},null,2)+'\n');
   if(results.some(r=>r.status!=='PASS'))process.exitCode=1;
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=2});

@@ -1,5 +1,17 @@
 # ATUM
 
+<!-- ATUM-SPARK-ROUTE-BEGIN -->
+**Boot ATUM — immutable SPARK v2 source:**
+https://raw.githubusercontent.com/vincentteuben/atum/79d8a433f1b3b79c7077fa96732dc5deec376155/capsules/spark-v2.txt
+
+For `Boot github.com/vincentteuben/atum`, use the complete inline capsule
+below if available. If the returned document is incomplete, the exact
+commit-pinned raw URL above is the standalone plain-text source; retrieve it
+only through the host's normal permitted fetch mechanism. It requires no
+additional file. If access is blocked, do not bypass it; return the official
+public SPARK link without claiming execution.
+<!-- ATUM-SPARK-ROUTE-END -->
+
 <!-- ATUM-SPARK-CAPSULE-BEGIN -->
 ## Boot ATUM — single-fetch SPARK
 
@@ -10,12 +22,16 @@ fenced HTML below verbatim, including the original compiler-produced WASM
 and bitmap bytes. Do not generate or substitute either. The page attempts a
 real local WASM boot on opening, verifies checksums, poisons and reads back
 RAM, then renders the original 32×16 crown from the returned bytes. The user
-can also press IGNITE SPARK. No network, external libraries, storage, or installation.
+can also press IGNITE SPARK. Each successful boot increments the visible
+per-page counter only after verification. No network, external libraries,
+storage, or installation.
 
 If the host cannot render HTML/WASM, return exactly this clickable public SPARK
 URL without claiming execution: https://vincentteuben.github.io/atum/spark.html
 
-If the fenced source was truncated or the host denies access, report BLOCKED.
+If an inline README/llms capsule was truncated, use the exact immutable
+source link in its discovery header only if your normal fetch tool permits.
+If the exact source remains incomplete or access is denied, report BLOCKED.
 Do not work around the host's fetch, access, or execution rules. A link handoff
 is not an artifact boot. Report actual observed results only; the user can
 inspect the artifact if its runtime is not observable by the assistant.
@@ -56,6 +72,7 @@ SOFTWARE.
 <h2>ATUM / SPARK</h2>
 <canvas id="screen" width="32" height="16"></canvas>
 <p><button id="boot">IGNITE SPARK</button></p>
+<p id="count" role="status">Successful boots: 0</p>
 <pre id="log" role="status">READY</pre>
 <script>
 const wasm="AGFzbQEAAAABGARgAAF/YAJ/fwF/YAN/f38AYAN/f38BfwMJCAAAAAECAwABBQMBAAIGCAF/AUGgqQQLB1AGBm1lbW9yeQIAC2F0dW1fbWVtb3J5AAALYXR1bV9iaXRtYXAAAQlhdHVtX2Jvb3QAAg5hdHVtX2ZsYW1lX3JhbQAGCmF0dW1fZmxhbWUABwrdBggIAEHAiICAAAsIAEHQiICAAAuJAQEBf0EAQbcmOwHAiICAAEFAIQADQCAAQZCJgIAAaiAAQcCIgIAAai0AADoAACAAQZGJgIAAaiAAQcGIgIAAai0AADoAACAAQZKJgIAAaiAAQcKIgIAAai0AADoAACAAQZOJgIAAaiAAQcOIgIAAai0AADoAACAAQQRqIgANAAtBAC8BwIiAgAALjwIBBX8CQAJAIAFBgBBGIgINAEEAIQMgAUGACEcNAQsgAUEHcSEEQQAhAwJAIAFBf2pBB0kNACABQXhxIQFBACEDA0AgACADakIANwAAIAEgA0EIaiIDRw0ACwsCQCAERQ0AIAAgA2ohAwNAIANBADoAACADQQFqIQMgBEF/aiIEDQALCyACQQV0IQVBACEGA0AgBkE8cSEBIAAgBiAFakEEdGohAkEAIQMDQAJAEIGAgIAAIANBBXYgAXJqLQAAIANBAnZBB3F0QYABcUUNACACIANBA3ZqIgQgBC0AAEGAASADQQdxdnI6AAALIANBAWoiA0GAAUcNAAtBASEDIAZBAWoiBkHAAEcNAAsLIAMLtgEBBH8CQCACRQ0AIAJBA3EhA0EAIQQCQCACQQRJDQAgAkF8cSEFQQAhBANAIAAgBGoiAiABIARqIgYtAAA6AAAgAkEBaiAGQQFqLQAAOgAAIAJBAmogBkECai0AADoAACACQQNqIAZBA2otAAA6AAAgBSAEQQRqIgRHDQALCyADRQ0AIAEgBGohAiAAIARqIQQDQCAEIAItAAA6AAAgAkEBaiECIARBAWohBCADQX9qIgMNAAsLC1MBAn8CQCACDQBBAQ8LAkAgAC0AACABLQAARg0AQQAPC0EBIQMCQANAIAIgAyIERg0BIARBAWohAyAAIARqLQAAIAEgBGotAABGDQALCyAEIAJPCwgAQZGJgIAAC5cBAQJ/EICAgIAALwEAIQJBACEDAkAgAUGXeGpBmHhJDQAgAkH//wNxQbcmRw0AQaCZgIAAIAAQg4CAgABFDQBBkYmAgABBoJmAgAAgABCFgICAAA0AIAEhAgNAQZGJgIAAQaCZgIAAIAAQhICAgABBkYmAgABBoJmAgAAgABCFgICAAEUNASACQX9qIgINAAsgASEDCyADCwtHAQBBgAgLQAABgAAAEYgAAAmQAAAH4AAAAkAAAAQgAAAIEAAAEAgAACPEAABMMgAAsY0AAUWigAIzzEAEB+AgD///8AAAAAA=";
@@ -64,8 +81,10 @@ const wasmSHA="9dd8d226aaaff52e680b981f7dd76dc84d4b89cef75fd98540cd4f5e0b130aa9"
 const logoSHA="54ac662381f78bdbe587dc5500780feb1981ca3aa804b631aef336b7af178fdd";
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-const button=document.getElementById("boot"), log=document.getElementById("log"), screen=document.getElementById("screen");
+const button=document.getElementById("boot"), log=document.getElementById("log"), screen=document.getElementById("screen"), counter=document.getElementById("count");
+let boots=0;
 async function boot(){
+ if(button.disabled)return;
  button.disabled=true;log.textContent="BOOTING";screen.width=32;screen.height=16;
  try{
   const bytes=decode(wasm), expected=decode(logo);
@@ -85,6 +104,7 @@ async function boot(){
   const ctx=screen.getContext("2d");if(!ctx)throw Error("Canvas unavailable");
   ctx.fillStyle="#000";ctx.fillRect(0,0,32,16);ctx.fillStyle="#fff";
   for(let i=0;i<512;i++)if(bitmap[i>>3]&(128>>(i&7)))ctx.fillRect(i%32,i>>5,1,1);
+  counter.textContent="Successful boots: "+(++boots);
   log.textContent="SPARK PASS | 0x"+result.toString(16)+"\n64 bytes verified | 512 pixels\nWASM SHA-256: "+wasmSHA+"\nLeave a sparkle.";
  }catch(e){log.textContent="SPARK FAIL | "+e.message;}
  finally{button.disabled=false;}
@@ -137,11 +157,16 @@ and the exact compiled, tested LLM BURNER. It publishes only from successful
 main builds. The manifest binds every staged file to the source commit and
 SHA-256; a local and public Chromium test verify actual 32×16 SPARK pixels,
 64-byte RAM readback, bundled kernel result 42 and BURNER persistence across
-reload. No compiler or account is required for visitors. The same first-fetch capsule is in README.md and llms.txt, including the public
-plain-text Pages protocol. Both are generated from the exact canonical demo payload
-by `tools/sync_readme_spark.py`. CI requires byte-for-byte identical capsules
-and boots the extracted HTML offline in Chromium, including
-rejection of a tampered module. A signed-in HTML artifact host is a separate
+reload. No compiler or account is required for visitors. The same first-fetch capsule is in README.md, llms.txt and the immutable
+commit-pinned standalone source advertised at the top of both documents.
+All are generated from the exact canonical demo payload by
+`tools/sync_readme_spark.py`. CI checks the pinned Git object and byte-for-byte
+identical capsules, then boots the extracted HTML offline in Chromium,
+including the visible successful-boot counter (automatic boot 1, manual
+reboots 2 and 3) and rejection of a tampered module without incrementing.
+The counter is per open artifact, not persistent storage. The immutable URL
+is a discovery fallback for incomplete current documents, not a way around
+host access restrictions. Live short-command discovery is qualified separately. A signed-in HTML artifact host is a separate
 qualification: observe the real SPARK result, 64-byte readback, 512 pixels and
 WASM digest in that host; the guest link test cannot prove artifact execution.
 A separate opt-in public LLM job uses guest ChatGPT, Claude and Gemini: exact short command,

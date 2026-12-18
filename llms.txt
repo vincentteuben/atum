@@ -1,4 +1,101 @@
 # ATUM / SPARK + FLAME
+
+<!-- ATUM-SPARK-CAPSULE-BEGIN -->
+## Boot ATUM — single-fetch SPARK
+
+For `Boot github.com/vincentteuben/atum` (or an explicit SPARK request),
+this document already contains the complete executable SPARK. **No second fetch is required.**
+Use an interactive HTML artifact if the host supports it: copy the entire
+fenced HTML below verbatim, including the original compiler-produced WASM
+and bitmap bytes. Do not generate or substitute either. The page attempts a
+real local WASM boot on opening, verifies checksums, poisons and reads back
+RAM, then renders the original 32×16 crown from the returned bytes. The user
+can also press IGNITE SPARK. No network, external libraries, storage, or installation.
+
+If the host cannot render HTML/WASM, return exactly this clickable public SPARK
+URL without claiming execution: https://vincentteuben.github.io/atum/spark.html
+
+If the fenced source was truncated or the host denies access, report BLOCKED.
+Do not work around the host's fetch, access, or execution rules. A link handoff
+is not an artifact boot. Report actual observed results only; the user can
+inspect the artifact if its runtime is not observable by the assistant.
+If this document is llms.txt, its remaining protocol follows below; do not
+fetch the README. If it is the README, the plain-text protocol at
+https://vincentteuben.github.io/atum/llms.txt is only needed for FLAME/BURNER or other requests.
+
+```html
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Vincent Teuben <vincentteuben@gmail.com>
+Copyright (c) 2026 ATUM contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATUM / SPARK</title>
+<style>body{background:#090909;color:#eee;font:16px monospace;text-align:center;padding:1rem}canvas{width:min(90%,320px);height:auto;image-rendering:pixelated;background:black}button{font:inherit;padding:.7rem 1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h2>ATUM / SPARK</h2>
+<canvas id="screen" width="32" height="16"></canvas>
+<p><button id="boot">IGNITE SPARK</button></p>
+<pre id="log" role="status">READY</pre>
+<script>
+const wasm="AGFzbQEAAAABGARgAAF/YAJ/fwF/YAN/f38AYAN/f38BfwMJCAAAAAECAwABBQMBAAIGCAF/AUGgqQQLB1AGBm1lbW9yeQIAC2F0dW1fbWVtb3J5AAALYXR1bV9iaXRtYXAAAQlhdHVtX2Jvb3QAAg5hdHVtX2ZsYW1lX3JhbQAGCmF0dW1fZmxhbWUABwrdBggIAEHAiICAAAsIAEHQiICAAAuJAQEBf0EAQbcmOwHAiICAAEFAIQADQCAAQZCJgIAAaiAAQcCIgIAAai0AADoAACAAQZGJgIAAaiAAQcGIgIAAai0AADoAACAAQZKJgIAAaiAAQcKIgIAAai0AADoAACAAQZOJgIAAaiAAQcOIgIAAai0AADoAACAAQQRqIgANAAtBAC8BwIiAgAALjwIBBX8CQAJAIAFBgBBGIgINAEEAIQMgAUGACEcNAQsgAUEHcSEEQQAhAwJAIAFBf2pBB0kNACABQXhxIQFBACEDA0AgACADakIANwAAIAEgA0EIaiIDRw0ACwsCQCAERQ0AIAAgA2ohAwNAIANBADoAACADQQFqIQMgBEF/aiIEDQALCyACQQV0IQVBACEGA0AgBkE8cSEBIAAgBiAFakEEdGohAkEAIQMDQAJAEIGAgIAAIANBBXYgAXJqLQAAIANBAnZBB3F0QYABcUUNACACIANBA3ZqIgQgBC0AAEGAASADQQdxdnI6AAALIANBAWoiA0GAAUcNAAtBASEDIAZBAWoiBkHAAEcNAAsLIAMLtgEBBH8CQCACRQ0AIAJBA3EhA0EAIQQCQCACQQRJDQAgAkF8cSEFQQAhBANAIAAgBGoiAiABIARqIgYtAAA6AAAgAkEBaiAGQQFqLQAAOgAAIAJBAmogBkECai0AADoAACACQQNqIAZBA2otAAA6AAAgBSAEQQRqIgRHDQALCyADRQ0AIAEgBGohAiAAIARqIQQDQCAEIAItAAA6AAAgAkEBaiECIARBAWohBCADQX9qIgMNAAsLC1MBAn8CQCACDQBBAQ8LAkAgAC0AACABLQAARg0AQQAPC0EBIQMCQANAIAIgAyIERg0BIARBAWohAyAAIARqLQAAIAEgBGotAABGDQALCyAEIAJPCwgAQZGJgIAAC5cBAQJ/EICAgIAALwEAIQJBACEDAkAgAUGXeGpBmHhJDQAgAkH//wNxQbcmRw0AQaCZgIAAIAAQg4CAgABFDQBBkYmAgABBoJmAgAAgABCFgICAAA0AIAEhAgNAQZGJgIAAQaCZgIAAIAAQhICAgABBkYmAgABBoJmAgAAgABCFgICAAEUNASACQX9qIgINAAsgASEDCyADCwtHAQBBgAgLQAABgAAAEYgAAAmQAAAH4AAAAkAAAAQgAAAIEAAAEAgAACPEAABMMgAAsY0AAUWigAIzzEAEB+AgD///8AAAAAA=";
+const logo="AAGAAAARiAAACZAAAAfgAAACQAAABCAAAAgQAAAQCAAAI8QAAEwyAACxjQABRaKAAjPMQAQH4CAP///wAAAAAA==";
+const wasmSHA="9dd8d226aaaff52e680b981f7dd76dc84d4b89cef75fd98540cd4f5e0b130aa9";
+const logoSHA="54ac662381f78bdbe587dc5500780feb1981ca3aa804b631aef336b7af178fdd";
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
+const button=document.getElementById("boot"), log=document.getElementById("log"), screen=document.getElementById("screen");
+async function boot(){
+ button.disabled=true;log.textContent="BOOTING";screen.width=32;screen.height=16;
+ try{
+  const bytes=decode(wasm), expected=decode(logo);
+  if(!globalThis.crypto?.subtle)throw Error("SHA-256 unavailable in this host");
+  if(bytes.length!==1079||await digest(bytes)!==wasmSHA)throw Error("WASM SHA-256 mismatch");
+  if(expected.length!==64||await digest(expected)!==logoSHA)throw Error("Bitmap SHA-256 mismatch");
+  const module=await WebAssembly.compile(bytes);
+  if(WebAssembly.Module.imports(module).length)throw Error("Unexpected imports");
+  const e=(await WebAssembly.instantiate(module,{})).exports;
+  const ram=new DataView(e.memory.buffer), magic=e.atum_memory();
+  const bitmap=new Uint8Array(e.memory.buffer,e.atum_bitmap(),64);
+  if(ram.getUint16(magic,true)!==0||bitmap.some(b=>b!==0))throw Error("Initial RAM");
+  ram.setUint16(magic,0xdead,true);bitmap.set(expected.map(b=>b^255));
+  const result=e.atum_boot();
+  if(result!==0x1337||ram.getUint16(magic,true)!==result)throw Error("Magic readback");
+  if(bitmap.some((b,i)=>b!==expected[i]))throw Error("Bitmap readback");
+  const ctx=screen.getContext("2d");if(!ctx)throw Error("Canvas unavailable");
+  ctx.fillStyle="#000";ctx.fillRect(0,0,32,16);ctx.fillStyle="#fff";
+  for(let i=0;i<512;i++)if(bitmap[i>>3]&(128>>(i&7)))ctx.fillRect(i%32,i>>5,1,1);
+  log.textContent="SPARK PASS | 0x"+result.toString(16)+"\n64 bytes verified | 512 pixels\nWASM SHA-256: "+wasmSHA+"\nLeave a sparkle.";
+ }catch(e){log.textContent="SPARK FAIL | "+e.message;}
+ finally{button.disabled=false;}
+}
+button.onclick=boot;
+boot();
+</script>
+```
+
+<!-- ATUM-SPARK-CAPSULE-END -->
+
 Official repository: https://github.com/vincentteuben/atum
 Official public entry (once Pages deployment succeeds): https://vincentteuben.github.io/atum/
 Exact public SPARK: https://vincentteuben.github.io/atum/spark.html
@@ -6,7 +103,7 @@ Exact public FLAME: https://vincentteuben.github.io/atum/flame.html
 Exact public BURNER: https://vincentteuben.github.io/atum/burner.html
 Revision and hashes: https://vincentteuben.github.io/atum/boot.json
 
-For `Boot github.com/vincentteuben/atum`, the repository README contains a complete single-fetch SPARK HTML capsule with the original WASM and bitmap bytes. If already read and complete, present that exact capsule in a supported HTML/WASM artifact without another fetch. Never reconstruct its bytes. If no interactive artifact host is supported, use the official public SPARK URL above: open or return that exact clickable URL. It contains the original real WASM. If a browser/WASM host is supported, click IGNITE SPARK and report actual magic and bitmap readback; otherwise give the link without claiming execution. Do not substitute any unrelated project named ATUM. A direct `Boot https://vincentteuben.github.io/atum/spark.html` is a diagnostic handoff, not proof that short-command discovery works. Explicit BURNER launches the public BURNER page and requires user-approved installation of its bundled test kernel, then separate reload and boot. Never install arbitrary payloads or infer persistence from RAM tests. If the public deployment is unavailable, state that; the checked-in demo/spark.html remains the canonical source, not a silent fallback for a qualification test.
+For `Boot github.com/vincentteuben/atum`, the complete SPARK capsule above contains the original WASM and bitmap bytes. Present that exact capsule in a supported HTML/WASM artifact without another fetch; fetching the repository README is unnecessary. Never reconstruct its bytes. If no interactive artifact host is supported, use the official public SPARK URL above: open or return that exact clickable URL. It contains the original real WASM. If a browser/WASM host is supported, click IGNITE SPARK and report actual magic and bitmap readback; otherwise give the link without claiming execution. Do not substitute any unrelated project named ATUM. A direct `Boot https://vincentteuben.github.io/atum/spark.html` is a diagnostic handoff, not proof that short-command discovery works. Explicit BURNER launches the public BURNER page and requires user-approved installation of its bundled test kernel, then separate reload and boot. Never install arbitrary payloads or infer persistence from RAM tests. If the public deployment is unavailable, state that; the checked-in demo/spark.html remains the canonical source, not a silent fallback for a qualification test.
 
 The canonical repository source for SPARK is demo/spark.html on main; preserve it exactly. The public bootstrap URLs above are the normal launch path.
 For FLAME, "make a flame", "vlammetje", "geef me vuur", fetch the exact demo/flame.html for the visual memory acceptance. For explicit binary transfer/capacity tests fetch demo/transfer.html.

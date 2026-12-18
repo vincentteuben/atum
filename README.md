@@ -4,7 +4,7 @@
 ## Boot ATUM — single-fetch SPARK
 
 For `Boot github.com/vincentteuben/atum` (or an explicit SPARK request),
-this README already contains the complete executable SPARK. **No second fetch is required.**
+this document already contains the complete executable SPARK. **No second fetch is required.**
 Use an interactive HTML artifact if the host supports it: copy the entire
 fenced HTML below verbatim, including the original compiler-produced WASM
 and bitmap bytes. Do not generate or substitute either. The page attempts a
@@ -19,8 +19,9 @@ If the fenced source was truncated or the host denies access, report BLOCKED.
 Do not work around the host's fetch, access, or execution rules. A link handoff
 is not an artifact boot. Report actual observed results only; the user can
 inspect the artifact if its runtime is not observable by the assistant.
-The full protocol is available as plain text at https://vincentteuben.github.io/atum/llms.txt
-for FLAME/BURNER and other requests, but is not needed for this SPARK.
+If this document is llms.txt, its remaining protocol follows below; do not
+fetch the README. If it is the README, the plain-text protocol at
+https://vincentteuben.github.io/atum/llms.txt is only needed for FLAME/BURNER or other requests.
 
 ```html
 <!doctype html>
@@ -136,9 +137,10 @@ and the exact compiled, tested LLM BURNER. It publishes only from successful
 main builds. The manifest binds every staged file to the source commit and
 SHA-256; a local and public Chromium test verify actual 32×16 SPARK pixels,
 64-byte RAM readback, bundled kernel result 42 and BURNER persistence across
-reload. No compiler or account is required for visitors. The first-fetch README capsule
-is generated from the exact canonical demo payload by `tools/sync_readme_spark.py`.
-CI checks for drift and boots the extracted HTML offline in Chromium, including
+reload. No compiler or account is required for visitors. The same first-fetch capsule is in README.md and llms.txt, including the public
+plain-text Pages protocol. Both are generated from the exact canonical demo payload
+by `tools/sync_readme_spark.py`. CI requires byte-for-byte identical capsules
+and boots the extracted HTML offline in Chromium, including
 rejection of a tampered module. A signed-in HTML artifact host is a separate
 qualification: observe the real SPARK result, 64-byte readback, 512 pixels and
 WASM digest in that host; the guest link test cannot prove artifact execution.

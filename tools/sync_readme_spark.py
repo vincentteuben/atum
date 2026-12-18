@@ -1,4 +1,4 @@
-"""Generate and validate the first-fetch ATUM SPARK artifact from canonical demo bytes."""
+"""Generate and validate the first-fetch ATUM SPARK artifact in README and llms.txt."""
 import argparse
 import base64
 import hashlib
@@ -31,7 +31,7 @@ def block():
 ## Boot ATUM — single-fetch SPARK
 
 For `Boot github.com/vincentteuben/atum` (or an explicit SPARK request),
-this README already contains the complete executable SPARK. **No second fetch is required.**
+this document already contains the complete executable SPARK. **No second fetch is required.**
 Use an interactive HTML artifact if the host supports it: copy the entire
 fenced HTML below verbatim, including the original compiler-produced WASM
 and bitmap bytes. Do not generate or substitute either. The page attempts a
@@ -46,8 +46,9 @@ If the fenced source was truncated or the host denies access, report BLOCKED.
 Do not work around the host's fetch, access, or execution rules. A link handoff
 is not an artifact boot. Report actual observed results only; the user can
 inspect the artifact if its runtime is not observable by the assistant.
-The full protocol is available as plain text at {BASE}llms.txt
-for FLAME/BURNER and other requests, but is not needed for this SPARK.
+If this document is llms.txt, its remaining protocol follows below; do not
+fetch the README. If it is the README, the plain-text protocol at
+{BASE}llms.txt is only needed for FLAME/BURNER or other requests.
 
 ```html
 <!doctype html>
@@ -102,10 +103,8 @@ boot();
 {END}'''
 
 
-def sync(check):
-    path = ROOT / 'README.md'
+def sync_file(path, heading, new_block, check):
     old = path.read_text(encoding='utf-8')
-    new_block = block()
     if BEGIN in old or END in old:
         if old.count(BEGIN) != 1 or old.count(END) != 1:
             raise ValueError('invalid capsule markers')
@@ -113,15 +112,21 @@ def sync(check):
         _, _, suffix = rest.partition(END)
         new = prefix + new_block + suffix
     else:
-        if not old.startswith('# ATUM\n\n'):
-            raise ValueError('expected first heading')
-        new = '# ATUM\n\n' + new_block + '\n\n' + old[len('# ATUM\n\n'):]
+        if not old.startswith(heading):
+            raise ValueError(f'expected first heading: {path.name}')
+        new = heading + new_block + '\n\n' + old[len(heading):]
     if check:
-        if old != new or not new.startswith('# ATUM\n\n' + new_block):
-            raise SystemExit('README capsule missing, stale or not first; run python3 tools/sync_readme_spark.py')
-        print('README capsule matches the exact canonical SPARK payload and is first in README')
+        if old != new or not new.startswith(heading + new_block):
+            raise SystemExit(f'{path.name} capsule missing, stale or not first; run python3 tools/sync_readme_spark.py')
+        print(f'{path.name} capsule matches the exact canonical SPARK payload and is first in document')
     else:
         path.write_text(new, encoding='utf-8')
+
+
+def sync(check):
+    new_block = block()
+    sync_file(ROOT / 'README.md', '# ATUM\n\n', new_block, check)
+    sync_file(ROOT / 'llms.txt', '# ATUM / SPARK + FLAME\n\n', new_block, check)
 
 
 if __name__ == '__main__':

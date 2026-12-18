@@ -12,10 +12,15 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 
 async function sources(){
  const readme=await fs.readFile(path.join(ROOT,'README.md'),'utf8');
+ const protocol=await fs.readFile(path.join(ROOT,'llms.txt'),'utf8');
  const demo=await fs.readFile(path.join(ROOT,'demo/spark.html'),'utf8');
  assert.ok(readme.startsWith('# ATUM\n\n<!-- ATUM-SPARK-CAPSULE-BEGIN -->'));
- const block=readme.split('<!-- ATUM-SPARK-CAPSULE-BEGIN -->')[1].split('<!-- ATUM-SPARK-CAPSULE-END -->')[0];
- const html=block.match(/```html\n([\s\S]*?)\n```/)[1];
+ assert.ok(protocol.startsWith('# ATUM / SPARK + FLAME\n\n<!-- ATUM-SPARK-CAPSULE-BEGIN -->'));
+ const capsule=s=>s.split('<!-- ATUM-SPARK-CAPSULE-BEGIN -->')[1].split('<!-- ATUM-SPARK-CAPSULE-END -->')[0];
+ const block=capsule(readme);
+ assert.equal(capsule(protocol),block,'llms.txt and README capsule must be identical');
+ // Execute the llms.txt capsule itself, not just the README copy.
+ const html=capsule(protocol).match(/```html\n([\s\S]*?)\n```/)[1];
  assert.ok(html.length<6000,'single-fetch capsule size budget');
  const extract=(src,name)=>src.match(new RegExp('const '+name+'\\s*=\\s*"([A-Za-z0-9+/=]+)";'))[1];
  for(const name of ['wasm','logo']){
@@ -61,14 +66,14 @@ async function browserRun({html,corrupt,wasmSHA}){
   await page.goto(pathToFileURL(files[1]).href);
   await page.waitForFunction(()=>document.querySelector('#log')?.textContent==='SPARK FAIL | WASM SHA-256 mismatch',null,{timeout:15000});
   assert.deepEqual(requests,[],'capsule made a network request');
-  console.log('README SPARK BROWSER PASS | offline | original WASM SHA-256 | 0x1337 | 64 bytes | pixel-exact 512/512 | corrupt payload rejected');
+  console.log('README/llms.txt SPARK BROWSER PASS | offline | original WASM SHA-256 | 0x1337 | 64 bytes | pixel-exact 512/512 | corrupt payload rejected');
   await context.close();
  }finally{await browser.close();await fs.rm(dir,{recursive:true,force:true});}
 }
 async function main(){
  const src=await sources();const good=await vmRun(src.html);assert.match(good.log,/SPARK PASS \| 0x1337/);assert.ok(good.log.includes(src.wasmSHA));assert.deepEqual(good.pixels,expectedPixels());
  const bad=await vmRun(src.corrupt);assert.equal(bad.log,'SPARK FAIL | WASM SHA-256 mismatch');assert.ok(bad.pixels.every(x=>x===0));
- console.log('README SPARK WASM/DOM harness PASS | original payload | 0x1337 | 64 bytes | 512 pixel oracle | corrupt payload rejected');
+ console.log('README/llms.txt SPARK WASM/DOM harness PASS | original payload | 0x1337 | 64 bytes | 512 pixel oracle | corrupt payload rejected');
  if(!process.argv.includes('--vm-only'))await browserRun(src);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

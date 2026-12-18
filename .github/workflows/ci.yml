@@ -40,7 +40,7 @@ jobs:
       - run: node test/transfer_test.mjs demo/transfer.html .pio/build/ipad/transfer.html .pio/build/llm/transfer.html
       - run: node test/wasm_burner_test.mjs .pio/build/ipad
       - run: node test/wasm_burner_test.mjs .pio/build/llm
-      - name: Verify the single-fetch README SPARK is canonical
+      - name: Verify the README and llms.txt SPARK capsules are canonical
         run: python3 tools/sync_readme_spark.py --check
       - name: Stage unchanged ATUM demos and verified compiled BURNER
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
@@ -50,7 +50,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/atum-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.51.1 pngjs@7.0.0
           "$RUNNER_TEMP/atum-browser/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Run exact README SPARK in offline Chromium (including tampered payload)
+      - name: Run exact llms.txt SPARK in offline Chromium (including tampered payload)
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         run: NODE_PATH="$RUNNER_TEMP/atum-browser/node_modules" node test/readme_spark.cjs
       - name: Test staged public manifest, Spark pixels and Burner reload
